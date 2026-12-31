@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 280" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="hill" x2="0" y2="1">
+      <stop stop-color="#ffbf6b" stop-opacity=".38"/><stop offset="1" stop-color="#ff955c" stop-opacity=".05"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x2=".8" y2=".6">
+      <stop stop-color="#ffa348"/><stop offset=".35" stop-color="#ffe4a0"/>
+      <stop offset=".6" stop-color="#ff9a42"/><stop offset="1" stop-color="#ffd18d"/>
+    </linearGradient>
+    <path id="star" d="M0 -12Q1 -1 10 0Q1 1 0 12Q-1 1 -10 0Q-1 -1 0 -12"/>
+    <path id="curl" fill="url(#ribbon)" d="M0 0C48 3 48 52 28 44C14 38 25 6 65 21L63 30C36 17 20 33 30 39C40 45 42 17 1 10Z"/>
+  </defs>
+  <g fill="#fff" opacity=".38">
+    <path d="M550 257 325 0H224ZM550 257 485 0H450ZM550 257 621 0H675ZM550 257 851 0H757ZM550 257 0 54V0H40ZM550 257 1100 65V0H1078Z"/>
+  </g>
+  <path fill="url(#hill)" d="M0 159Q108 147 207 233T548 226Q764 272 901 207Q996 157 1100 143V280H0Z"/>
+  <path fill="url(#hill)" d="M0 254Q130 153 319 247L549 280H0ZM1100 237Q956 166 766 257L550 280H1100Z"/>
+  <path fill="none" stroke="#fff9ee" stroke-width="2" d="M0 204Q176 162 310 280M1100 182Q938 155 790 280"/>
+  <use href="#curl" transform="translate(58 136) rotate(-35) scale(.93)"/>
+  <use href="#curl" transform="translate(1004 53) rotate(72) scale(.86)"/>
+  <use href="#curl" transform="translate(806 44) rotate(-28) scale(.45)"/>
+  <g fill="#ffb331">
+    <use href="#star" x="202" y="58"/><use href="#star" x="872" y="130"/><use href="#star" x="465" y="104"/>
+    <use href="#star" transform="translate(614 48) scale(.68)"/><use href="#star" transform="translate(272 161) scale(.62)"/>
+    <path d="m140 30 16 6-4 8-14-7zm741 39 15-8 3 5-13 9zm134 158 12-15 7 6-12 15zM381 28l10 4-2 6-10-4Z"/>
+    <circle cx="33" cy="58" r="3"/><circle cx="1051" cy="45" r="4"/><circle cx="655" cy="98" r="3"/>
+  </g>
+  <g fill="#ff8956">
+    <path d="m239 103 11-11 5 5-10 11zm453-68 5-15 7 2-6 15zm250 145 8-16 7 4-9 13zM98 206l11-9 5 7-13 9z"/>
+    <circle cx="325" cy="49" r="3"/><circle cx="827" cy="172" r="3"/><circle cx="482" cy="52" r="3"/>
+  </g>
+  <g fill="#8fa2f4">
+    <path d="m167 157 6-4 8 12-6 4zm887-40 5 4-10 12-5-4zM750 53l5-3 6 9-5 3Z"/>
+    <circle cx="289" cy="75" r="3"/><circle cx="930" cy="36" r="4"/>
+  </g>
+  <g fill="white"><use href="#star" x="150" y="112"/><use href="#star" x="966" y="136"/><use href="#star" x="644" y="151"/></g>
+</svg>

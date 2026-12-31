@@ -1,0 +1,251 @@
+:root {
+  --ink: #202537;
+  --muted: #667084;
+  --orange: #e85317;
+  --line: #e6e8ed;
+  --shadow: 0 2px 6px #28294205;
+  font: 15px/1.5 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: #f7f8fa;
+  font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p { margin: 0 }
+body:has(dialog[open]) { overflow: hidden }
+[hidden], .symbols { display: none !important }
+.sr { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+button, select, input { font: inherit; color: inherit; padding: 0; border: 0; background: none }
+button, select { cursor: pointer }
+button:disabled, select:disabled { opacity: .6; cursor: wait }
+:focus-visible { outline: 3px solid #3872cb; outline-offset: -3px }
+button, .brand, .active, .actions, .summary, .period, .search, .member, .total, .identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+svg:not(.face) { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.wrap { width: min(1100px, 92%); margin: auto }
+header { background: white; border-bottom: 1px solid var(--line) }
+nav { display: flex; align-items: center; gap: 34px; height: 68px; color: #596173; font-weight: 600 }
+.brand { color: var(--ink); text-decoration: none; font-size: 21px; font-weight: 750; letter-spacing: -.75px; margin-right: 22px }
+.active { height: 100%; color: var(--orange); position: relative }
+.active::after { content: ""; height: 3px; border-radius: 2px; background: #ff6a30; position: absolute; bottom: -1px; width: 100% }
+.source { margin-left: auto; font-size: 13px; border-radius: 30px; background: #f4f5f8; padding: 8px 14px; font-weight: 500 }
+.source svg, .period svg:last-child { width: 15px }
+nav button:hover, #sample:hover, .close:hover { color: var(--orange) }
+.top, .toolbar, .bar, article > div { display: flex; align-items: center; justify-content: space-between }
+.top { margin: 32px 0 24px }
+h1 { font-size: 30px; line-height: 1.3; letter-spacing: -.7px }
+.summary { margin-top: 9px; color: var(--muted); font-size: 14px; gap: 6px }
+.summary svg:last-of-type { color: #ff782f; fill: #ff994b }
+.summary span { width: 3px; height: 3px; border-radius: 50%; background: #b9bfcb; margin: 0 6px }
+.period, #refresh, .search, #kind, #secret {
+  background: white;
+  border: 1px solid #dde1e9;
+  border-radius: 10px;
+  height: 40px;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+}
+.period { position: relative }
+.period svg { position: absolute; pointer-events: none; color: #596173 }
+.period svg:first-child { left: 13px }
+.period svg:last-child { right: 12px }
+#season { appearance: none; padding: 0 36px 0 40px; font-weight: 600; height: 100%; border-radius: inherit }
+#refresh, .close { justify-content: center; width: 40px; color: #505b71 }
+.period:hover, #refresh:hover, .search:focus-within { border-color: #ff9a6f }
+#refresh:disabled svg { animation: spin 1s linear infinite }
+@keyframes spin { to { transform: rotate(360deg) } }
+#notice { text-align: center; padding: 9px; background: #fff3da; color: #9c4113; margin-bottom: 12px; border-radius: 10px }
+
+/* The podium takes the same three columns as the three winner buttons. */
+#podium {
+  height: 280px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  background: url("/celebrate.svg") center/100% 100%, radial-gradient(ellipse at 50% 40%, #fffef4 5%, #ffefd5 65%, #ffe1c1);
+  box-shadow: inset 0 0 0 1px #ffcd8b55;
+  border-radius: 20px;
+  margin-bottom: 24px;
+  overflow: hidden;
+}
+.face { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0 }
+.place1 { --light: #ffe478; --deep: #ffad22; --shade: #a95203; --height: 80px }
+.place2 { --light: #e3ebfa; --deep: #aabbd6; --shade: #556884; --height: 56px }
+.place3 { --light: #ffd2ad; --deep: #f49c63; --shade: #9e4517; --height: 44px }
+.winner { width: 20%; flex-direction: column; gap: 0; position: relative; z-index: 1; border-radius: 12px 12px 0 0 }
+.winner.place2 { order: -1 }
+.winner.place1 { z-index: 2 }
+.winner .face {
+  width: 70px;
+  height: 70px;
+  box-shadow: 0 0 0 2px var(--deep), 0 6px 12px #a76e2225;
+  border: 3px solid white;
+  transition: transform .18s ease;
+}
+.winner:hover .face { transform: translateY(-4px) }
+.place1 .face { width: 82px; height: 82px }
+.winner.place1::before {
+  content: "";
+  width: 44px;
+  height: 26px;
+  position: absolute;
+  top: -25px;
+  transform: rotate(-8deg);
+  background: linear-gradient(120deg, #ffaa17 16%, #ffe066 44%, #ffae11 70%, #f47e06);
+  clip-path: polygon(0 14%, 28% 50%, 50% 0, 72% 50%, 100% 15%, 86% 100%, 14% 100%);
+}
+.winner strong { margin-top: 10px; font-size: 17px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.winner span { font-size: 21px; color: #ae4b15; font-weight: 700; line-height: 1.36; margin-bottom: 18px }
+.winner small { font-size: 13px; font-weight: 500 }
+.place1 span { color: #db5107; font-size: 24px }
+.winner b {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: var(--height);
+  position: relative;
+  background: linear-gradient(95deg, #ffffff35, transparent 20%, #ffffff44 62%, transparent), linear-gradient(var(--deep), var(--light));
+  color: var(--shade);
+  font: 900 32px/1 "Segoe UI", sans-serif;
+  text-shadow: 0 1px 1px #fffc;
+  border-top: 2px solid #ffffffcf;
+  box-shadow: 0 6px 16px #a6521121;
+}
+.winner b::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  width: 100%;
+  height: 13px;
+  background: linear-gradient(90deg, var(--light), white 50%, var(--light));
+  clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
+  z-index: -1;
+}
+.place1 b { font-size: 44px }
+#panel, dialog { background: white; border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden }
+.toolbar { padding: 20px 26px }
+h2 { font-size: 19px }
+h3 { font-size: 16px }
+#count { display: inline-block; font-size: 13px; border-radius: 18px; padding: 1px 9px; color: var(--muted); background: #f1f3f7; vertical-align: 2px }
+.search { padding: 0 12px; color: #8992a4; height: 36px }
+.search input { width: 170px; outline: none; color: var(--ink) }
+.search input::placeholder { color: #8992a4 }
+.grid { display: grid; width: 100%; grid-template-columns: 10% 23% repeat(3, 14%) 20% 5%; gap: 0; align-items: center; text-align: left }
+.headings { background: #f8f9fc; padding: 12px 0; color: var(--muted); font-size: 13px; font-weight: 500 }
+.metric i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #6899ed; margin: 0 7px 2px 0 }
+.metric:nth-child(4) i { background: #9e85ee }
+.metric:nth-child(5) i { background: #30b796 }
+.grid > :first-child { text-align: center }
+.row { height: 66px; border-top: 1px solid #eef0f4; color: #424a5d }
+.row:hover { background: #fffaf5 }
+.row > svg { color: #a3abba; justify-self: center }
+.row > span:first-child { color: var(--muted) }
+.member { gap: 12px; color: var(--ink); padding-right: 6px }
+.member strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600 }
+.medal {
+  display: inline-grid;
+  place-items: center;
+  color: var(--shade);
+  border: 2px solid var(--deep);
+  background: linear-gradient(135deg, white, var(--light) 44%, var(--deep));
+  border-radius: 50%;
+  position: relative;
+  width: 25px;
+  height: 25px;
+  font-size: 14px;
+  box-shadow: inset 0 0 0 1px #fffa;
+}
+.medal::before { content: ""; width: 19px; height: 9px; position: absolute; top: 20px; background: var(--deep); clip-path: polygon(7% 0, 93% 0, 100% 100%, 50% 61%, 0 100%) }
+.total { font-size: 17px; font-weight: 700; color: #e55519; gap: 16px }
+.total > span { min-width: 5ch }
+progress { appearance: none; width: 42%; height: 5px; background: #f1f2f5; border-radius: 8px; border: none; overflow: hidden }
+progress::-webkit-progress-bar { background: transparent }
+progress::-webkit-progress-value { background: #ff8855; border-radius: 8px }
+progress::-moz-progress-bar { background: #ff8855 }
+#empty, footer { padding: 28px 8px; text-align: center; color: var(--muted); font-size: 14px }
+footer b { margin: 0 8px }
+
+dialog { padding: 0; width: min(460px, 94vw); color: var(--ink); overflow-y: auto; overscroll-behavior: contain }
+dialog::backdrop { background: #19233666 }
+.modal { padding: 18px 26px 26px }
+.bar { margin-bottom: 16px }
+.close { border-radius: 50%; height: 40px; margin-right: -9px }
+.close:hover { background: #fff5ec }
+.modal p { color: var(--muted); line-height: 1.7; margin: 7px 0 14px; font-size: 14px }
+#policy { border-bottom: 1px solid var(--line); margin-bottom: 16px }
+#sample, .modal label { font-size: 16px; font-weight: 600 }
+#access { border-top: 1px solid var(--line); padding-top: 18px }
+#secret { padding: 0 12px; width: 100% }
+.primary { width: 100%; margin-top: 16px; color: white; justify-content: center; background: #d84a10; height: 42px; border-radius: 10px }
+#authError, article .minus { color: #b52e41 }
+#detail { margin: 0 0 0 auto; border: 0; height: 100%; max-height: 100%; border-radius: 18px 0 0 18px; padding: 0 24px }
+#detail .bar:first-child { position: sticky; top: 0; background: white; padding: 16px 0 12px; border-bottom: 1px solid var(--line) }
+.identity { padding: 6px 0 18px; gap: 14px }
+.identity .face { width: 56px; height: 56px }
+.identity h3 { font-size: 20px }
+.identity span, article span { color: var(--muted); font-size: 13px }
+.score { display: grid; grid-template-columns: 1.2fr repeat(3, 1fr); align-items: center; background: #fff5e8; text-align: center; padding: 16px 0; border-radius: 14px; font-size: 13px; color: #74523d }
+.score strong, .score b { display: block; font-size: 18px; color: var(--ink); line-height: 32px }
+.score strong { font-size: 23px; color: #da4d11 }
+.score > :first-child { border-right: 1px solid #f4d9ba }
+.history { margin: 24px 0 2px }
+#kind { height: 34px; padding: 0 8px }
+#events { padding: 12px 0 30px }
+article { border-top: 1px solid var(--line); padding: 14px 0 }
+article p { color: #535b6b; font-size: 14px; margin: 4px 0 }
+article b { color: #107f62; font-size: 17px }
+
+@media (max-width: 860px) {
+  .winner { width: 27% }
+  .grid { grid-template-columns: 10% 27% repeat(3, 15%) 12% 6% }
+  progress { display: none }
+}
+@media (max-width: 670px) {
+  nav { height: 58px; gap: 16px; font-size: 13px }
+  .brand { margin: 0 auto 0 0; gap: 5px; font-size: 17px }
+  .brand img { width: 28px; height: 28px }
+  .active, #rules svg, .source svg:first-child { display: none }
+  .source { margin-left: 0; font-size: 12px; padding: 7px 9px; gap: 4px }
+  .top { margin: 24px 0 16px; position: relative; align-items: flex-start }
+  h1 { font-size: 23px; line-height: 34px }
+  .summary { font-size: 12px; margin-top: 6px }
+  .actions { position: absolute; right: 0; gap: 6px }
+  #season { font-size: 12px; padding: 0 22px 0 10px }
+  .period svg:first-child { display: none }
+  .period svg:last-child { right: 5px }
+  #refresh, .period { height: 34px }
+  #refresh { width: 34px }
+  #podium { height: 235px; margin-bottom: 16px; border-radius: 16px; background-size: 150% 100%, cover }
+  .winner { width: 31% }
+  .winner .face { width: 54px; height: 54px }
+  .place1 .face { width: 64px; height: 64px }
+  .winner strong { font-size: 14px; margin-top: 9px }
+  .winner span { font-size: 17px }
+  .winner small { font-size: 11px }
+  .winner.place1::before { width: 35px; height: 21px; top: -20px }
+  .winner b { height: calc(var(--height) - 12px); font-size: 25px }
+  .place1 b { font-size: 33px }
+  .toolbar { padding: 14px }
+  h2 { font-size: 16px }
+  #count { font-size: 12px; padding: 1px 5px }
+  .search { height: 33px; padding: 0 8px; gap: 5px; font-size: 13px }
+  .search input { width: 23vw }
+  .grid { grid-template-columns: 17% 49% 24% 10% }
+  .metric { display: none }
+  .row { font-size: 14px; height: 58px }
+  .member { gap: 8px }
+  .member .face { width: 31px; height: 31px }
+  .total { font-size: 16px }
+  footer { font-size: 12px }
+  footer b { margin: 0 3px }
+  #detail { width: 100%; max-width: 100%; padding: 0 16px; border-radius: 0 }
+  .modal { padding: 16px 20px }
+}
+@media (max-width: 365px) {
+  nav { gap: 9px }
+  h1 { font-size: 20px }
+  .brand { font-size: 15px }
+  .identity span { font-size: 12px }
+}

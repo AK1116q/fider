@@ -1,12 +1,17 @@
 import { timingSafeEqual } from "node:crypto"
 import { createServer, type IncomingMessage } from "node:http"
 import { entries, migrate, pool, store } from "./db.ts"
-import { Conflict, id, InputError } from "./rules.ts"
+import { Conflict, id, InputError, policy } from "./rules.ts"
+import { readFile } from "node:fs/promises"
+import { listSeasons, readSeason } from "./board.ts"
+import { demo, demoSeasons } from "./demo.ts"
 
 const source = process.env.FIDER_SOURCE ?? ""
 const board = source + ":" + id(Number(process.env.FIDER_TENANT_ID))
 const hook = process.env.POINTS_WEBHOOK_TOKEN ?? ""
 const review = process.env.POINTS_REVIEW_TOKEN ?? ""
+const view = process.env.POINTS_VIEW_TOKEN ?? ""
+if (view && (view.length < 32 || view === review || view === hook)) throw new Error("Provide a distinct read-only credential")
 if (!/^[\w.-]{1,64}$/.test(source) || hook.length < 32 || review.length < 32 || hook === review) {
   throw new Error("Provide a source and two distinct service secrets")
 }
@@ -17,13 +22,41 @@ function authorized(req: IncomingMessage, key: string) {
 }
 
 await migrate()
+const assets = new Map([
+  ["/", ["index.html", "text/html"]], ["/leaderboard", ["index.html", "text/html"]],
+  ["/board.css", ["board.css", "text/css"]], ["/board.js", ["board.js", "text/javascript"]],
+  ["/avatar.js", ["avatar.js", "text/javascript"]], ["/mark.svg", ["mark.svg", "image/svg+xml"]],
+  ["/celebrate.svg", ["celebrate.svg", "image/svg+xml"]],
+])
 const server = createServer({ requestTimeout: 15000 }, async (req, res) => {
+  res.setHeader("X-Content-Type-Options", "nosniff")
+  res.setHeader("Referrer-Policy", "no-referrer")
+  res.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
   const send = (status: number, data: object) => {
     res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" })
     res.end(JSON.stringify(data))
   }
   try {
     const path = req.url ?? ""
+    const route = path.split("?")[0]
+    const asset = assets.get(route)
+    if (req.method === "GET" && asset) {
+      const bytes = await readFile(new URL("./web/" + asset[0], import.meta.url))
+      res.writeHead(200, { "Content-Type": asset[1] + "; charset=utf-8", "Cache-Control": "no-cache" })
+      res.end(bytes)
+      return
+    }
+    if (req.method === "GET" && route === "/api/leaderboard") {
+      const params = new URL(path, "http://localhost").searchParams
+      const mode = params.get("mode") ?? "demo"
+      if (mode !== "demo" && mode !== "live") throw new InputError("invalid mode")
+      if (mode === "live" && (!view || !authorized(req, view))) return send(401, { error: "viewer credential required" })
+      const seasons = mode === "demo" ? demoSeasons : await listSeasons(board)
+      const season = params.get("season") ?? seasons[0]
+      if (!seasons.includes(season)) throw new InputError("unknown season")
+      const members = mode === "demo" ? demo(season) : await readSeason(board, season)
+      return send(200, { mode, season, seasons, members, policy })
+    }
     if (path === "/health" && req.method === "GET") {
       await pool.query("SELECT 1")
       return send(200, { ok: true })

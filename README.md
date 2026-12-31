@@ -1,11 +1,11 @@
 
-# Idea’s Hub · Fider 接入验证
+# Idea’s Hub · 点子征用、积分账本与赛季榜
 
-这个分支记录了如何用 Fider 收集点子、评审征用、确认执行人和处理重复投稿。目标是让后续的积分服务能回答三个问题——谁提出了点子、谁确认征用、谁负责执行。
+Fider 负责收集点子、评审征用和记录制作状态。独立的积分服务按月汇总每个人的提交分、征用分和发布分。点开成员即可核对每笔奖励和扣回原因。
 
-**P1-1 积分账本已完成本地联调。** 这个分支在 `points-service/` 中增加了独立服务，Fider 的产品界面和业务代码保持原样。测试站点可以向账本投递真实事件，常驻站点尚未接入。认领按钮、排行榜、兑换和企微登录仍待开发。
+**P1-2 赛季排行榜与个人明细已完成本地联调。** [启动和验收说明](points-service/README.md) · [本机打开榜单](http://localhost:3010/leaderboard)。默认展示三个月的虚构记录。切换到本机账本需要单独的只读令牌。常驻 Fider 尚未接入，原站界面没有改动。
 
-**[运行积分演示](points-service/README.md)** · 直接征用一条点子后，提议人累计 60 分。核验发布后，提议人累计 180 分、执行人 80 分。删除该帖后，两人的奖励逐笔冲回。
+![演示赛季榜，点击成员可核对每笔积分](docs/idea-hub-leaderboard.png)
 
 ### 从一个例子看懂流程
 
@@ -17,15 +17,16 @@
 | P0-2 · 事件通知 | 发帖、评论、改状态、删帖都能触发通知。模拟接收故障后，通过接口找回两条漏收评论 | [故障恢复记录](docs/idea-hub-webhooks.md) · [四类请求样例](docs/idea-hub-webhooks.json) |
 | P0-3 · 评审和认领 | 三种身份可以区分。重复投稿合并到制作中的原帖时按人去重，已完成的原帖不增加票数 | [认领与合并验证](docs/idea-hub-workflow.md) · [实测数据](docs/idea-hub-workflow.json) |
 | P1-1 · 积分账本 | PostgreSQL 持久化、每日上限、并发去重、分账和跨月冲正 | [运行方法、规则和接口](points-service/README.md) |
+| P1-2 · 赛季榜 | 按月切换、并列排名、搜索成员、分类查看流水和冲正原因 | [页面验收步骤](points-service/README.md#体验赛季榜) · [真实回调联调](scripts/idea-webhooks/ledger.mjs) |
 
-下一项是 **P1-2 赛季排行榜与个人明细**。完整范围见[功能清单、待定规则和开发顺序](docs/idea-hub.md)。
+建议下一项先验证 **漏收事件对账**，降低常驻接入后漏计积分的风险。完整范围见[功能清单、待定规则和开发顺序](docs/idea-hub.md)。
 
 ### 从零复测
 
 准备 Git、Node.js 22 或更高版本、已启动的 Docker Linux 容器引擎和支持 `docker compose up --wait` 的 Compose。下面的测试只使用 Node.js 标准库，无需安装项目依赖或提供管理员密钥。
 
 ```sh
-git clone --branch feat/idea-hub-ledger --single-branch https://github.com/AK1116q/fider.git idea-hub
+git clone --branch feat/idea-hub-leaderboard --single-branch https://github.com/AK1116q/fider.git idea-hub
 cd idea-hub
 node --test scripts/idea-webhooks/claim.test.mjs
 node scripts/idea-webhooks/run.mjs
@@ -38,7 +39,7 @@ node scripts/idea-webhooks/run.mjs --workflow
 
 已有本机私有测试站点时，可以另外运行 [P0-1 只读检查](docs/idea-hub-api.md#只读复测)。真实密钥只放在受 Git 忽略的本地 `.env`。公开样例只含虚构测试数据。
 
-复测 **P1-1** 还需要 Node.js 22.18+ 和 npm。在上述仓库根目录继续执行以下命令。
+复测 **P1-1 和 P1-2** 还需要 Node.js 22.18+ 和 npm。在上述仓库根目录继续执行以下命令。
 
 ```sh
 cd points-service

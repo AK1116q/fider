@@ -14,5 +14,6 @@ services:
   probe:
     environment:
       POINTS_REVIEW_TOKEN: ${POINTS_REVIEW_TOKEN:?}
+      POINTS_VIEW_TOKEN: ${POINTS_VIEW_TOKEN:?}
     volumes:
       - ./ledger.mjs:/lab/ledger.mjs:ro

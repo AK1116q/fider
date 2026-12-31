@@ -26,6 +26,7 @@ services:
       FIDER_TENANT_ID: ${FIDER_TENANT_ID:-1}
       POINTS_REVIEW_TOKEN: ${POINTS_REVIEW_TOKEN:?}
       POINTS_WEBHOOK_TOKEN: ${POINTS_WEBHOOK_TOKEN:?}
+      POINTS_VIEW_TOKEN: ${POINTS_VIEW_TOKEN:-}
     volumes:
       - ./src:/service/src:ro
       - ./node_modules:/service/node_modules:ro

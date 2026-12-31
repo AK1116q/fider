@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>赛季排行榜 · Idea’s Hub</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/board.css">
+  <script type="module" src="/board.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="cup" viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2v1c0 4 2 6 6 6m10-7h4v1c0 4-2 6-6 6m-4 2v3c0 2-1 3-4 4h8c-3-1-4-2-4-4"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+    <symbol id="db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h1m5 0h1"/></symbol>
+    <symbol id="reload" viewBox="0 0 24 24"><path d="M20 5v6h-6m6 0a8 8 0 1 0-1.6 6"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 5 0 0 1 14 0v1M16 5a3 3 0 0 1 0 6m2 3q4 1 4 6"/></symbol>
+    <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></symbol>
+  </svg>
+  <header>
+    <nav class="wrap">
+      <a class="brand" href="/leaderboard"><img src="/mark.svg" alt="" width="34" height="34">Idea’s Hub</a>
+      <span class="active"><svg><use href="#cup"/></svg>排行榜</span>
+      <button id="rules"><svg><use href="#book"/></svg>积分规则</button>
+      <button class="source" id="source" aria-haspopup="dialog"><svg><use href="#db"/></svg><span id="mode">演示数据</span><svg><use href="#down"/></svg></button>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="top">
+      <div>
+        <h1>赛季排行榜</h1>
+        <div id="summary" class="summary" aria-live="polite">正在读取赛季数据…</div>
+      </div>
+      <div class="actions">
+        <label class="period"><svg><use href="#calendar"/></svg><select id="season" aria-label="选择赛季"></select><svg><use href="#down"/></svg></label>
+        <button id="refresh" title="刷新榜单" aria-label="刷新榜单"><svg><use href="#reload"/></svg></button>
+      </div>
+    </div>
+    <div id="notice" role="status" hidden></div>
+    <section id="podium" aria-label="赛季前三名" hidden></section>
+    <section id="panel" hidden>
+      <div class="toolbar">
+        <h2>全部成员 <span id="count"></span></h2>
+        <label class="search"><svg><use href="#search"/></svg><input id="filter" type="search" placeholder="搜索成员" aria-label="搜索成员"></label>
+      </div>
+      <div class="grid headings" aria-hidden="true">
+        <span>排名</span><span>成员</span>
+        <span class="metric"><i></i>提交分</span><span class="metric"><i></i>征用分</span><span class="metric"><i></i>发布分</span>
+        <span>赛季积分</span><span></span>
+      </div>
+      <div id="rows"></div>
+      <div id="empty" hidden></div>
+    </section>
+    <footer>每月独立排名 <b>·</b> 同分并列 <b>·</b> 已扣除冲正积分</footer>
+    <noscript>需要开启 JavaScript 才能使用排行榜。</noscript>
+  </main>
+  <dialog id="detail" aria-labelledby="detailTitle">
+    <div class="bar"><h2 id="detailTitle">个人积分明细</h2><button class="close" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+    <div id="profile"></div>
+    <div class="bar history"><h3>积分记录</h3><select id="kind" aria-label="筛选积分记录">
+      <option value="all">全部记录</option><option value="submit">提交分</option><option value="adopted">征用分</option>
+      <option value="published">发布分</option><option value="reversal">仅看冲正</option>
+    </select></div>
+    <div id="events"></div>
+  </dialog>
+  <dialog id="help" class="modal" aria-labelledby="rulesTitle">
+    <div class="bar"><h2 id="rulesTitle">积分规则</h2><button class="close" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+    <div id="policy"></div>
+    <p>按北京时间划分自然月。跨月补齐发布证据时计入补齐月份。删除或标记重复后，按原奖励逐笔扣回，计入原赛季。</p>
+    <p>仅统计当季有积分记录的成员。总分相同则并列，后续名次顺延。冲正后归零仍可查看流水。</p>
+  </dialog>
+  <dialog id="switcher" class="modal" aria-labelledby="switchTitle">
+    <div class="bar"><h2 id="switchTitle">选择数据来源</h2><button class="close" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+    <button id="sample">演示数据 <svg><use href="#right"/></svg></button>
+    <p>三个月的虚构记录，用于体验排名和积分明细。切回演示时会清除页面中的只读凭据。</p>
+    <form id="access">
+      <label for="secret">本机账本</label>
+      <p>输入本机积分服务的 POINTS_VIEW_TOKEN。仅保存在当前页面内存中，刷新后需重新输入。</p>
+      <input id="secret" type="password" autocomplete="off" placeholder="只读令牌" required>
+      <p id="authError" role="alert" hidden></p>
+      <button class="primary">查看本机榜单</button>
+    </form>
+  </dialog>
+</body>
+</html>

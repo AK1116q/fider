@@ -16,7 +16,7 @@ const name = "idea-hook-lab-" + secret().slice(0, 10)
 const dir = mkdtempSync(join(tmpdir(), name + "-"))
 const envFile = join(dir, ".env")
 const variables = ["LAB_DB_PASSWORD", "LAB_JWT_SECRET", "LAB_WEBHOOK_TOKEN"]
-if (ledger) variables.push("POINTS_DB_PASSWORD", "POINTS_REVIEW_TOKEN")
+if (ledger) variables.push("POINTS_DB_PASSWORD", "POINTS_REVIEW_TOKEN", "POINTS_VIEW_TOKEN")
 const env = { ...process.env }
 for (const k of variables) delete env[k]
 const credentials = Object.fromEntries(variables.map((name) => [name, secret()]))

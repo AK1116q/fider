@@ -55,6 +55,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS award_once ON hub.point_events(board, post_num
 CREATE INDEX IF NOT EXISTS daily_submissions ON hub.point_events(board, user_id, business_day)
   WHERE kind = 'submit';
 CREATE INDEX IF NOT EXISTS receipts_by_post ON hub.receipts(board, post_number);
+CREATE INDEX IF NOT EXISTS season_points ON hub.point_events(board, season, user_id);
 
 CREATE OR REPLACE FUNCTION hub.block_change() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
