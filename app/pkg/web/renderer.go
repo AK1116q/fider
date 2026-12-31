@@ -171,7 +171,7 @@ func (r *Renderer) PageData(statusCode int, props Props, ctx *Context) Map {
 	public["contextID"] = ctx.ContextID()
 	public["tenant"] = tenant
 	public["props"] = props.Data
-	public["settings"] = &Map{
+	settings := &Map{
 		"mode":                env.Config.HostMode,
 		"locale":              locale,
 		"localeDirection":     localeDirection,
@@ -188,7 +188,11 @@ func (r *Renderer) PageData(statusCode int, props Props, ctx *Context) Map {
 		"allowAllowedSchemes": env.Config.AllowAllowedSchemes,
 	}
 
+	public["settings"] = settings
 	if ctx.IsAuthenticated() {
+		if tenant != nil && env.HasLeaderboard(tenant.ID) {
+			(*settings)["hasLeaderboard"] = true
+		}
 		u := ctx.User()
 		public["user"] = &Map{
 			"id":              u.ID,

@@ -148,6 +148,7 @@ func routes(r *web.Engine) *web.Engine {
 		ui.Use(middlewares.IsAuthenticated())
 
 		ui.Get("/settings", handlers.UserSettings())
+		ui.Get("/leaderboard", handlers.Leaderboard())
 		ui.Get("/notifications", handlers.Notifications())
 		ui.Get("/notifications/:id", handlers.ReadNotification())
 		ui.Get("/_api/notifications/unread", handlers.GetAllNotifications())

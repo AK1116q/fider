@@ -1,15 +1,21 @@
 import { randomBytes } from "node:crypto"
 import { spawnSync } from "node:child_process"
-import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from "node:fs"
+import { existsSync, mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const cwd = fileURLToPath(new URL(".", import.meta.url))
 const args = process.argv.slice(2)
-const ledger = args[0] === "--ledger"
+const site = args[0] === "--site"
+if (site) {
+  for (const artifact of ["tmp/idea-preview/fider", "ssr.js", "dist/assets.json"]) {
+    if (!existsSync(join(cwd, "../..", artifact))) throw new Error("Missing " + artifact + ". See docs/idea-hub-site.md")
+  }
+}
+const ledger = args[0] === "--ledger" || site
 if (args.length > 1 || (args.length === 1 && !ledger && args[0] !== "--workflow")) {
-  throw new Error("Usage: node scripts/idea-webhooks/run.mjs [--workflow | --ledger]")
+  throw new Error("Usage: node scripts/idea-webhooks/run.mjs [--workflow | --ledger | --site]")
 }
 const secret = () => randomBytes(32).toString("hex")
 const name = "idea-hook-lab-" + secret().slice(0, 10)
@@ -29,6 +35,7 @@ writeFileSync(envFile, values.join("\n") + "\n", { mode: 0o600 })
 
 function compose(...args) {
   const files = ledger ? ["-f", "compose.yaml", "-f", "ledger.yaml"] : ["-f", "compose.yaml"]
+  if (site) files.push("-f", "site.yaml")
   const result = spawnSync("docker", ["compose", "--env-file", envFile, "-p", name, ...files, ...args], {
     cwd, env, stdio: "inherit", timeout: 180000,
   })

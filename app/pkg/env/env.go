@@ -58,6 +58,10 @@ type config struct {
 	BaseURL                     string `env:"BASE_URL"`
 	Locale                      string `env:"LOCALE,default=en"`
 	JWTSecret                   string `env:"JWT_SECRET,required"`
+	PointsURL                   string `env:"POINTS_URL"`
+	PointsViewToken             string `env:"POINTS_VIEW_TOKEN"`
+	PointsSource                string `env:"FIDER_SOURCE"`
+	PointsTenant                int    `env:"FIDER_TENANT_ID"`
 	PostCreationWithTagsEnabled bool   `env:"POST_CREATION_WITH_TAGS_ENABLED,default=false"`
 	AllowAllowedSchemes         bool   `env:"ALLOW_ALLOWED_SCHEMES,default=true"`
 	AllowPrivateNetworkTargets  bool   `env:"ALLOW_PRIVATE_NETWORK_TARGETS,default=false"`
@@ -255,6 +259,12 @@ func mustBeSet(name string) {
 	if value == "" {
 		panic(fmt.Errorf("could not find environment variable named '%s'", name))
 	}
+}
+
+// HasLeaderboard restricts the single-board integration to the configured site.
+func HasLeaderboard(tenantID int) bool {
+	return IsSingleHostMode() && Config.PointsTenant == tenantID && tenantID > 0 &&
+		Config.PointsSource != "" && Config.PointsURL != "" && Config.PointsViewToken != ""
 }
 
 // IsSingleHostMode returns true if host mode is set to single tenant

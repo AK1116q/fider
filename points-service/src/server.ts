@@ -55,7 +55,7 @@ const server = createServer({ requestTimeout: 15000 }, async (req, res) => {
       const season = params.get("season") ?? seasons[0]
       if (!seasons.includes(season)) throw new InputError("unknown season")
       const members = mode === "demo" ? demo(season) : await readSeason(board, season)
-      return send(200, { mode, season, seasons, members, policy })
+      return send(200, { mode, season, seasons, members, policy, board: mode === "live" ? board : undefined })
     }
     if (path === "/health" && req.method === "GET") {
       await pool.query("SELECT 1")

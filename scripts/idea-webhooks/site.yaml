@@ -1,0 +1,20 @@
+# Apply after compose.yaml and ledger.yaml. Use the fork's locally built server and UI.
+services:
+  app:
+    environment:
+      POINTS_URL: http://ledger:3010
+      POINTS_VIEW_TOKEN: ${POINTS_VIEW_TOKEN:?}
+      FIDER_SOURCE: lab
+      FIDER_TENANT_ID: "1"
+      LOCALE: zh-CN
+    volumes:
+      - ../../tmp/idea-preview/fider:/app/fider:ro
+      - ../../migrations:/app/migrations:ro
+      - ../../locale:/app/locale:ro
+      - ../../views:/app/views:ro
+      - ../../static:/app/static:ro
+      - ../../ssr.js:/app/ssr.js:ro
+      - ../../dist:/app/dist:ro
+  probe:
+    volumes:
+      - ./site.mjs:/lab/site.mjs:ro
