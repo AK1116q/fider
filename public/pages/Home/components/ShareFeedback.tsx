@@ -6,7 +6,6 @@ import { Modal, CloseIcon, Form, Button, Input, LegalFooter } from "@fider/compo
 import { useFider } from "@fider/hooks"
 import { Trans } from "@lingui/react/macro"
 import { actions, Failure, querystring, classSet, cache, navigator } from "@fider/services"
-import { toText } from "@fider/services/markdown"
 import { i18n } from "@lingui/core"
 import { Tag } from "@fider/models"
 import { SimilarPosts } from "../components/SimilarPosts"
@@ -50,11 +49,6 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
     return props.tags.filter((tag) => tagsAsStrings.includes(tag.slug))
   }
 
-  const getTitleManuallyEditedValue = (): boolean => {
-    // If the cached title deviates from the description, it means the user manually edited it
-    return getCachedTitle() !== getCachedDescription()
-  }
-
   const canEditTags = fider.settings.postWithTags && props.tags.length > 0
 
   const descriptionTemplate = fider.session.tenant.descriptionTemplate || ""
@@ -72,14 +66,6 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
   const [error, setError] = useState<Failure | undefined>(undefined)
   const [justVerified, setJustVerified] = useState(false)
   const titleRef = useRef<HTMLInputElement>()
-  const editorRef = useRef<HTMLDivElement>(null)
-  const [titleManuallyEdited, setTitleManuallyEdited] = useState(prefillTemplate ? true : getTitleManuallyEditedValue())
-  const [isInitialMount, setIsInitialMount] = useState(true)
-
-  useEffect(() => {
-    setIsInitialMount(false)
-  }, [])
-
   // Handle browser back button
   useEffect(() => {
     if (isOpen) {
@@ -112,46 +98,12 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
   }
 
   useEffect(() => {
-    if (!titleManuallyEdited && !isInitialMount && !description.startsWith("![](fider-image:attachments")) {
-      // Find newline in the original markdown content for truncation
-      let newlineIndex = Math.min(description.indexOf("\n"), 80)
-      if (newlineIndex == -1) {
-        newlineIndex = 80
-      }
-
-      // Get the truncated markdown content and convert to plain text
-      const truncatedMarkdown = description.substring(0, newlineIndex)
-      const autoTitle = toText(truncatedMarkdown)
-
-      handleTitleChange(autoTitle, false)
-    }
-  }, [description, titleManuallyEdited])
-
-  useEffect(() => {
-    if (isOpen && editorRef.current) {
-      // Small delay to ensure modal is fully rendered
-      setTimeout(() => {
-        // Focus the editor
-        const editorContent = editorRef.current?.querySelector(".ProseMirror")
-        if (editorContent) {
-          ;(editorContent as HTMLElement).focus()
-        }
-      }, 100)
-    }
+    if (isOpen) titleRef.current?.focus()
   }, [isOpen])
 
-  // Handlers for post input changes
-  const handleTitleChange = (value: string, isManualEdit = true) => {
+  const handleTitleChange = (value: string) => {
     setTitle(value)
     setCachedTitle(value)
-    // If this is a manual edit (not auto-generated from description),
-    // mark the title as manually edited so we stop auto-populating.
-    // Once the user has touched the title we keep it manually edited even
-    // if they clear it, otherwise clearing would re-trigger auto-population
-    // from the description.
-    if (isManualEdit) {
-      setTitleManuallyEdited(true)
-    }
   }
 
   const handleKeyDown = (e: KeyboardEvent) => {
@@ -220,11 +172,6 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
     finaliseFeedback()
   }
 
-  const handleEditorFocus = () => {
-    // This function is called when the editor is focused
-    // We don't need to do anything special here
-  }
-
   const isAuthenticated = fider.session.isAuthenticated || justVerified
   // The server checks the title length in UTF-8 bytes (Go's len), so count the same way,
   // otherwise CJK titles the server accepts can't be submitted (#1738).
@@ -244,24 +191,6 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
           </h1>
           <div className="c-share-feedback-form">
             <Form error={error}>
-              <div ref={editorRef} className="mb-4">
-                <CommentEditor
-                  field="description"
-                  onChange={handleDescriptionChange}
-                  onFocus={handleEditorFocus}
-                  initialValue={description}
-                  disabled={fider.isReadOnly}
-                  maxAttachments={3}
-                  maxImageSizeKB={5 * 1024}
-                  placeholder={i18n._({
-                    id: "newpost.modal.description.placeholder",
-                    message: "Tell us about it. Explain it fully, don't hold back, the more information the better.",
-                  })}
-                  onImageUploaded={handleImageUploaded}
-                  onGetImageSrc={getImageSrc}
-                />
-              </div>
-              <SimilarPosts title={title} tags={props.tags} />
               <Input
                 field="title"
                 inputRef={titleRef}
@@ -279,6 +208,23 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
                   </p>
                 )}
               </Input>
+              <div className="mb-4">
+                <CommentEditor
+                  field="description"
+                  onChange={handleDescriptionChange}
+                  initialValue={description}
+                  disabled={fider.isReadOnly}
+                  maxAttachments={3}
+                  maxImageSizeKB={5 * 1024}
+                  placeholder={i18n._({
+                    id: "newpost.modal.description.placeholder",
+                    message: "Paste a video link and explain why you recommend it, or describe your idea.",
+                  })}
+                  onImageUploaded={handleImageUploaded}
+                  onGetImageSrc={getImageSrc}
+                />
+              </div>
+              <SimilarPosts title={title} tags={props.tags} />
               {canEditTags && (
                 <div className="c-form-field">
                   <label>

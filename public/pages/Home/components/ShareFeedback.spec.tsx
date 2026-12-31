@@ -28,6 +28,28 @@ const renderWithTitle = (title: string, fider = signedIn) => {
 const submitButton = () => document.querySelector(".c-share-feedback-signin button")
 const hint = () => document.querySelector(".c-share-feedback__title-hint")
 
+test("video links never populate, replace or restore the title", () => {
+  renderWithTitle("")
+  const title = screen.getByRole("textbox", { name: /title/i })
+  const toggle = document.querySelector(".c-markdown-toggle")!
+  expect(title.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  fireEvent.click(toggle)
+  const body = screen.getByTestId("markdown-textarea")
+  const link = "https://example.com/video"
+  const edit = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } })
+  edit(body, link)
+  expect(title).toHaveValue("")
+  expect(submitButton()).toBeDisabled()
+  edit(title, "拍摄技巧分享")
+  edit(body, "")
+  expect(title).toHaveValue("拍摄技巧分享")
+  edit(body, link)
+  edit(title, "")
+  expect(body).toHaveValue(link)
+  edit(body, link + " 推荐理由")
+  expect(title).toHaveValue("")
+})
+
 // The server counts UTF-8 bytes (minimum 10), so 4 CJK characters (12 bytes) are enough.
 describe("<ShareFeedback /> submit button", () => {
   test.each([["abcdefghij"], ["深色模式"], ["ダークモード"]])("is enabled for %s", (title) => {

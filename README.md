@@ -5,6 +5,8 @@ Fider 负责收集点子、评审征用和记录制作状态。独立的积分�
 
 **Fork 已增加站内排行榜。** [站内使用与源码联调](docs/idea-hub-site.md) · 登录后从主页打开排行榜，查看本站排名和自己的积分流水。已在独立测试站接通回调，常驻 Fider 尚未接入。
 
+**视频投稿**　标题在正文上方，粘贴链接不会改写标题。[查看投稿验收步骤](docs/idea-hub-site.md#投稿弹窗)
+
 下面是[独立积分演示](points-service/README.md)的截图。它使用三个月的虚构记录，与站内榜单分开。
 
 ![演示赛季榜，点击成员可核对每笔积分](docs/idea-hub-leaderboard.png)
@@ -28,7 +30,7 @@ Fider 负责收集点子、评审征用和记录制作状态。独立的积分�
 准备 Git、Node.js 22 或更高版本、已启动的 Docker Linux 容器引擎和支持 `docker compose up --wait` 的 Compose。下面的测试只使用 Node.js 标准库，无需安装项目依赖或提供管理员密钥。
 
 ```sh
-git clone --branch feat/idea-hub-site-board --single-branch https://github.com/AK1116q/fider.git idea-hub
+git clone --branch feat/idea-hub-submission --single-branch https://github.com/AK1116q/fider.git idea-hub
 cd idea-hub
 node --test scripts/idea-webhooks/claim.test.mjs
 node scripts/idea-webhooks/run.mjs
