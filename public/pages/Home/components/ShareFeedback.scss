@@ -38,6 +38,38 @@
 }
 
 .c-share-feedback-form {
+  .c-share-feedback__categories {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    margin: 0;
+    legend {
+      font-weight: 600;
+      font-size: 0.875rem;
+      margin-bottom: 10px;
+    }
+    div {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: 1px solid var(--colors-gray-300);
+      border-radius: 20px;
+      background: transparent;
+      padding: 7px 14px;
+      color: inherit;
+      cursor: pointer;
+      font-size: 0.875rem;
+      &:hover,
+      &[aria-pressed="true"] {
+        color: var(--colors-primary-base);
+        border-color: currentColor;
+        background: #537bff0d;
+      }
+    }
+  }
+
   .c-form-field {
     margin-bottom: spacing(6);
 

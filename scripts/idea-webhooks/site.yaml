@@ -7,6 +7,7 @@ services:
       FIDER_SOURCE: lab
       FIDER_TENANT_ID: "1"
       LOCALE: zh-CN
+      POST_CREATION_WITH_TAGS_ENABLED: "true"
     volumes:
       - ../../tmp/idea-preview/fider:/app/fider:ro
       - ../../migrations:/app/migrations:ro
@@ -18,3 +19,4 @@ services:
   probe:
     volumes:
       - ./site.mjs:/lab/site.mjs:ro
+      - ./categories.mjs:/lab/categories.mjs:ro

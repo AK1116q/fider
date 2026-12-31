@@ -195,6 +195,7 @@
   "mysettings.notification.title": "Choose the events to receive a notification for.",
   "mysettings.page.subtitle": "Manage your profile settings",
   "mysettings.page.title": "Settings",
+  "newpost.categories": "Choose categories (optional, select any)",
   "newpost.modal.description.placeholder": "Paste a video link and explain why you recommend it, or describe your idea.",
   "newpost.modal.submit": "Submit your idea",
   "newpost.modal.title": "Share your idea...",

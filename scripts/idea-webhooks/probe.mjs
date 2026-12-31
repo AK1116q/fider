@@ -189,7 +189,7 @@ async function run() {
   const ids = await setup()
   if (siteMode) {
     const { runSite } = await import("./site.mjs")
-    return runSite({ admin, member, until, invite, session })
+    return runSite({ admin, member, until, invite, session, mail })
   }
   if (workflowMode || ledgerMode) {
     const executor = session()

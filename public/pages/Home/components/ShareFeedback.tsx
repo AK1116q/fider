@@ -9,7 +9,6 @@ import { actions, Failure, querystring, classSet, cache, navigator } from "@fide
 import { i18n } from "@lingui/core"
 import { Tag } from "@fider/models"
 import { SimilarPosts } from "../components/SimilarPosts"
-import { TagsSelect } from "@fider/components/common/TagsSelect"
 import CommentEditor from "@fider/components/common/form/CommentEditor"
 import {
   CACHE_KEYS,
@@ -37,7 +36,7 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
   const { isOpen, onClose } = props
 
   const getTagsCachedValue = (): Tag[] => {
-    if (!canEditTags) {
+    if (!categories.length) {
       return []
     }
 
@@ -46,10 +45,10 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
     const combined = [...cacheValue, ...urlValue.split(",")]
     const tagsAsStrings = Array.from(new Set(combined.map((s) => s.trim()).filter((s) => s.length > 0)))
 
-    return props.tags.filter((tag) => tagsAsStrings.includes(tag.slug))
+    return categories.filter((tag) => tagsAsStrings.includes(tag.slug))
   }
 
-  const canEditTags = fider.settings.postWithTags && props.tags.length > 0
+  const categories = fider.settings.postWithTags ? props.tags.filter((tag) => tag.isPublic) : []
 
   const descriptionTemplate = fider.session.tenant.descriptionTemplate || ""
   const hasCachedDraft = getCachedDescription().trim() !== ""
@@ -225,15 +224,29 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
                 />
               </div>
               <SimilarPosts title={title} tags={props.tags} />
-              {canEditTags && (
-                <div className="c-form-field">
-                  <label>
-                    <Trans id="label.tags">Tags</Trans>
-                  </label>
-                  <div className={classSet({ "c-form-field": true })}>
-                    <TagsSelect tags={props.tags} selectionChanged={handleTagsChanged} selected={tags} alwaysEditing={true} canEdit={true} />
+              {categories.length > 0 && (
+                <fieldset className="c-share-feedback__categories">
+                  <legend>
+                    <Trans id="newpost.categories">Choose categories (optional, select any)</Trans>
+                  </legend>
+                  <div>
+                    {categories.map((tag) => {
+                      const selected = tags.some((t) => t.id === tag.id)
+                      return (
+                        <button
+                          key={tag.id}
+                          type="button"
+                          aria-pressed={selected}
+                          disabled={fider.isReadOnly}
+                          onClick={() => handleTagsChanged(selected ? tags.filter((t) => t.id !== tag.id) : [...tags, tag])}
+                        >
+                          {selected && <span aria-hidden="true">✓ </span>}
+                          {tag.name}
+                        </button>
+                      )
+                    })}
                   </div>
-                </div>
+                </fieldset>
               )}
             </Form>
           </div>
