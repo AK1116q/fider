@@ -1,0 +1,12 @@
+name: idea-hub-points
+services:
+  pointsdb:
+    extends: { file: services.yaml, service: pointsdb }
+    volumes:
+      - ledger_data:/var/lib/postgresql/data
+  ledger:
+    extends: { file: services.yaml, service: ledger }
+    ports:
+      - "127.0.0.1:3010:3010"
+volumes:
+  ledger_data:

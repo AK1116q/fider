@@ -7,20 +7,29 @@ import { fileURLToPath } from "node:url"
 
 const cwd = fileURLToPath(new URL(".", import.meta.url))
 const args = process.argv.slice(2)
-if (args.length > 1 || (args.length === 1 && args[0] !== "--workflow")) {
-  throw new Error("Usage: node scripts/idea-webhooks/run.mjs [--workflow]")
+const ledger = args[0] === "--ledger"
+if (args.length > 1 || (args.length === 1 && !ledger && args[0] !== "--workflow")) {
+  throw new Error("Usage: node scripts/idea-webhooks/run.mjs [--workflow | --ledger]")
 }
 const secret = () => randomBytes(32).toString("hex")
 const name = "idea-hook-lab-" + secret().slice(0, 10)
 const dir = mkdtempSync(join(tmpdir(), name + "-"))
 const envFile = join(dir, ".env")
 const variables = ["LAB_DB_PASSWORD", "LAB_JWT_SECRET", "LAB_WEBHOOK_TOKEN"]
+if (ledger) variables.push("POINTS_DB_PASSWORD", "POINTS_REVIEW_TOKEN")
 const env = { ...process.env }
 for (const k of variables) delete env[k]
-writeFileSync(envFile, variables.map((v) => v + "=" + secret()).join("\n") + "\n", { mode: 0o600 })
+const credentials = Object.fromEntries(variables.map((name) => [name, secret()]))
+if (ledger) {
+  delete env.POINTS_WEBHOOK_TOKEN
+  credentials.POINTS_WEBHOOK_TOKEN = credentials.LAB_WEBHOOK_TOKEN
+}
+const values = Object.entries(credentials).map(([name, value]) => name + "=" + value)
+writeFileSync(envFile, values.join("\n") + "\n", { mode: 0o600 })
 
 function compose(...args) {
-  const result = spawnSync("docker", ["compose", "--env-file", envFile, "-p", name, "-f", "compose.yaml", ...args], {
+  const files = ledger ? ["-f", "compose.yaml", "-f", "ledger.yaml"] : ["-f", "compose.yaml"]
+  const result = spawnSync("docker", ["compose", "--env-file", envFile, "-p", name, ...files, ...args], {
     cwd, env, stdio: "inherit", timeout: 180000,
   })
   if (result.error) throw result.error
@@ -30,6 +39,7 @@ function compose(...args) {
 console.error("Isolated lab:", name)
 try {
   compose("up", "-d", "--wait", "--wait-timeout", "90")
+  if (ledger) compose("exec", "-T", "ledger", "node", "--test", "test/database.test.ts")
   compose("exec", "-T", "probe", "node", "/lab/probe.mjs", ...args)
 } finally {
   try {

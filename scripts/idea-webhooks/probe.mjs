@@ -6,7 +6,8 @@ import { setTimeout as delay } from "node:timers/promises"
 
 const app = "http://app:3000"
 const mail = "http://mail:8025/api/v1"
-const endpoint = "http://probe:8080/events"
+const ledgerMode = process.argv.includes("--ledger")
+const endpoint = ledgerMode ? "http://ledger:3010/webhooks/fider" : "http://probe:8080/events"
 const token = process.env.LAB_WEBHOOK_TOKEN
 assert(token && token.length === 64)
 const auth = "Bearer " + token
@@ -183,12 +184,16 @@ async function checkFailure(path, hookId) {
 }
 
 async function run() {
-  await negativeTests()
+  if (!ledgerMode) await negativeTests()
   const ids = await setup()
-  if (workflowMode) {
-    const { runWorkflow } = await import("./workflow.mjs")
+  if (workflowMode || ledgerMode) {
     const executor = session()
     await invite(executor, "executor@example.com", "Executor")
+    if (ledgerMode) {
+      const { runLedger } = await import("./ledger.mjs")
+      return runLedger({ admin, member, executor, until, auth })
+    }
+    const { runWorkflow } = await import("./workflow.mjs")
     return runWorkflow({ admin, member, executor, accepted, until })
   }
   const event = (type) => until(type, () => accepted.find((e) => e.event === type))

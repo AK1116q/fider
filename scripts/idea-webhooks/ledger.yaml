@@ -1,0 +1,18 @@
+services:
+  pointsdb:
+    extends: { file: ../../points-service/services.yaml, service: pointsdb }
+    tmpfs:
+      - /var/lib/postgresql/data:size=256m
+  ledger:
+    extends: { file: ../../points-service/services.yaml, service: ledger }
+    volumes:
+      - ../../points-service/test:/service/test:ro
+    environment:
+      DISPOSABLE_LAB: "true"
+      FIDER_SOURCE: lab
+      FIDER_TENANT_ID: "1"
+  probe:
+    environment:
+      POINTS_REVIEW_TOKEN: ${POINTS_REVIEW_TOKEN:?}
+    volumes:
+      - ./ledger.mjs:/lab/ledger.mjs:ro

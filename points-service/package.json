@@ -1,0 +1,18 @@
+{
+  "name": "idea-hub-points",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18.0" },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --test test/rules.test.ts",
+    "test:integration": "node ../scripts/idea-webhooks/run.mjs --ledger",
+    "start": "node src/server.ts"
+  },
+  "dependencies": { "pg": "8.23.1" },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/pg": "8.23.1",
+    "typescript": "~5.9.3"
+  }
+}

@@ -1,0 +1,38 @@
+services:
+  pointsdb:
+    image: postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+    environment:
+      POSTGRES_DB: idea_points
+      POSTGRES_USER: points
+      POSTGRES_PASSWORD: ${POINTS_DB_PASSWORD:?}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "points", "-d", "idea_points"]
+      interval: 2s
+      timeout: 3s
+      retries: 25
+  ledger:
+    image: node@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+    working_dir: /service
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    depends_on:
+      pointsdb:
+        condition: service_healthy
+    environment:
+      POINTS_HOST: 0.0.0.0
+      POINTS_DATABASE_URL: postgres://points:${POINTS_DB_PASSWORD:?}@pointsdb:5432/idea_points
+      FIDER_SOURCE: ${FIDER_SOURCE:-local}
+      FIDER_TENANT_ID: ${FIDER_TENANT_ID:-1}
+      POINTS_REVIEW_TOKEN: ${POINTS_REVIEW_TOKEN:?}
+      POINTS_WEBHOOK_TOKEN: ${POINTS_WEBHOOK_TOKEN:?}
+    volumes:
+      - ./src:/service/src:ro
+      - ./node_modules:/service/node_modules:ro
+      - ./package.json:/service/package.json:ro
+    command: ["node", "src/server.ts"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3010/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 25
