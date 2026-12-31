@@ -7,3 +7,5 @@ cover.out
 scripts
 .env
 dist
+**/.env
+*-gpt-handoff/

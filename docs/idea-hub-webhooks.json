@@ -1,0 +1,36 @@
+[
+  {
+    "event": "new_post",
+    "tenantId": 1,
+    "postNumber": 1,
+    "authorId": 2,
+    "actorId": 2,
+    "title": "用 AI 整理 \"会议纪要\""
+  },
+  {
+    "event": "new_comment",
+    "tenantId": 1,
+    "postNumber": 1,
+    "authorId": 2,
+    "actorId": 1,
+    "commentId": 1,
+    "comment": "建议补充 \"待办清单\" 示例。\n请用虚构数据。"
+  },
+  {
+    "event": "change_status",
+    "tenantId": 1,
+    "postNumber": 1,
+    "authorId": 2,
+    "actorId": 1,
+    "previous": "open",
+    "status": "planned"
+  },
+  {
+    "event": "delete_post",
+    "tenantId": 1,
+    "postNumber": 1,
+    "authorId": 2,
+    "actorId": 1,
+    "status": "deleted"
+  }
+]

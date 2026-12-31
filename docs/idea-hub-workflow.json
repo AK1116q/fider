@@ -1,0 +1,116 @@
+{
+  "review": {
+    "platformApprovedBeforeTag": true,
+    "taggedStatus": "open",
+    "adoption": {
+      "event": "change_status",
+      "tenantId": 1,
+      "postNumber": 1,
+      "authorId": 2,
+      "actorId": 1,
+      "previous": "open",
+      "status": "planned",
+      "responseText": "征用原始点子"
+    }
+  },
+  "claims": [
+    {
+      "event": "new_comment",
+      "tenantId": 1,
+      "postNumber": 1,
+      "authorId": 2,
+      "actorId": 2,
+      "commentId": 1,
+      "comment": "认领"
+    },
+    {
+      "event": "new_comment",
+      "tenantId": 1,
+      "postNumber": 1,
+      "authorId": 2,
+      "actorId": 3,
+      "commentId": 2,
+      "comment": "认领"
+    }
+  ],
+  "confirmation": {
+    "event": "change_status",
+    "tenantId": 1,
+    "postNumber": 1,
+    "authorId": 2,
+    "actorId": 1,
+    "previous": "planned",
+    "status": "started",
+    "responseText": "确认认领 #2"
+  },
+  "assignmentAtConfirmation": {
+    "postNumber": 1,
+    "authorId": 2,
+    "reviewerId": 1,
+    "executorId": 3,
+    "commentId": 2
+  },
+  "sameStatusEdit": {
+    "status": "started",
+    "text": "确认认领 #1",
+    "additionalStatusEvents": 0
+  },
+  "completed": {
+    "event": "change_status",
+    "tenantId": 1,
+    "postNumber": 1,
+    "authorId": 2,
+    "actorId": 1,
+    "previous": "started",
+    "status": "completed",
+    "responseText": "已完成，等待补录发布链接"
+  },
+  "activeMerge": {
+    "originalVotes": [
+      1,
+      2
+    ],
+    "duplicateVotes": [
+      1,
+      3
+    ],
+    "merged": {
+      "event": "change_status",
+      "tenantId": 1,
+      "postNumber": 2,
+      "authorId": 3,
+      "actorId": 1,
+      "previous": "planned",
+      "status": "duplicate",
+      "responseText": "",
+      "originalNumber": 1
+    },
+    "finalVotes": [
+      1,
+      2,
+      3
+    ]
+  },
+  "closedMerge": {
+    "originalVotes": [
+      2
+    ],
+    "duplicateVotes": [
+      3
+    ],
+    "merged": {
+      "event": "change_status",
+      "tenantId": 1,
+      "postNumber": 4,
+      "authorId": 3,
+      "actorId": 1,
+      "previous": "open",
+      "status": "duplicate",
+      "responseText": "",
+      "originalNumber": 3
+    },
+    "finalVotes": [
+      2
+    ]
+  }
+}
