@@ -18,6 +18,18 @@ test.before(async () => {
 })
 test.after(async () => { await pool.end() })
 
+test("recovery races recheck adoption, day and hold under the board lock", async () => {
+  const source = board()
+  await store(source, "webhook", { ...user, event: "new_post", actorId: 2, title: "测试" }, jan)
+  const recovery = { ...planned, reconciledBoard: source, respondedAt: jan.toISOString() }
+  await assert.rejects(store(source, "webhook", recovery, feb), /recheck/)
+  const attempts = await Promise.allSettled([store(source, "webhook", recovery, jan), store(source, "webhook", recovery, jan)])
+  assert.equal(attempts.filter((a) => a.status === "fulfilled").length, 1)
+  assert.equal((await readSeason(source, "2027-01"))[0].total, 60)
+  await store(source, "webhook", { ...planned, postNumber: 2, status: "declined" }, jan)
+  await assert.rejects(store(source, "webhook", { ...recovery, postNumber: 2 }, jan), /recheck/)
+})
+
 test("parallel review and planned callbacks give one submission and one adoption", async () => {
   const source = board()
   await Promise.all(Array.from({ length: 20 }, (_, i) =>

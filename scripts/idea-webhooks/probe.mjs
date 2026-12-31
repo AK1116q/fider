@@ -196,7 +196,7 @@ async function run() {
     await invite(executor, "executor@example.com", "Executor")
     if (ledgerMode) {
       const { runLedger } = await import("./ledger.mjs")
-      return runLedger({ admin, member, executor, until, auth })
+        return runLedger({ admin, member, executor, until, auth, ids, webhook })
     }
     const { runWorkflow } = await import("./workflow.mjs")
     return runWorkflow({ admin, member, executor, accepted, until })

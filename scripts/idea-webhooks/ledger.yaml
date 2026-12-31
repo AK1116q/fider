@@ -17,3 +17,4 @@ services:
       POINTS_VIEW_TOKEN: ${POINTS_VIEW_TOKEN:?}
     volumes:
       - ./ledger.mjs:/lab/ledger.mjs:ro
+      - ./reconcile.mjs:/lab/reconcile.mjs:ro

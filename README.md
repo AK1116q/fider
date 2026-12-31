@@ -1,7 +1,7 @@
 
 # Idea’s Hub · 点子征用、积分账本与赛季榜
 
-Fider 负责收集点子、评审征用和记录制作状态。独立的积分服务按月汇总每个人的提交分、征用分和发布分。点开成员即可核对每笔奖励和扣回原因。
+Fider 负责收集点子、评审征用和记录制作状态。独立的积分服务按月汇总每个人的提交分、征用分和发布分。在站内打开“我的积分”即可核对自己的每笔奖励和扣回原因。
 
 **Fork 已增加站内排行榜。** [站内使用与源码联调](docs/idea-hub-site.md) · 登录后从主页打开排行榜，查看本站排名和自己的积分流水。已在独立测试站接通回调，常驻 Fider 尚未接入。
 
@@ -24,15 +24,16 @@ Fider 负责收集点子、评审征用和记录制作状态。独立的积分�
 | P0-3 · 评审和认领 | 三种身份可以区分。重复投稿合并到制作中的原帖时按人去重，已完成的原帖不增加票数 | [认领与合并验证](docs/idea-hub-workflow.md) · [实测数据](docs/idea-hub-workflow.json) |
 | P1-1 · 积分账本 | PostgreSQL 持久化、每日上限、并发去重、分账和跨月冲正 | [运行方法、规则和接口](points-service/README.md) |
 | P1-2 · 赛季榜 | 按月切换、并列排名、搜索成员、分类查看流水和冲正原因 | [页面验收步骤](points-service/README.md#体验赛季榜) · [真实回调联调](scripts/idea-webhooks/ledger.mjs) |
+| P1-3 · 征用对账 | 按帖号预览漏收，核对当日证据，重复补记不多发 | [复测、操作与限制](docs/idea-hub-reconciliation.md) |
 
-建议下一项先验证 **漏收事件对账**，降低常驻接入后漏计积分的风险。完整范围见[功能清单、待定规则和开发顺序](docs/idea-hub.md)。
+下一步需确认常驻环境的投递地址和上线配置。完整范围见[功能清单、待定规则和开发顺序](docs/idea-hub.md)。
 
 ### 从零复测
 
 准备 Git、Node.js 22 或更高版本、已启动的 Docker Linux 容器引擎和支持 `docker compose up --wait` 的 Compose。下面的测试只使用 Node.js 标准库，无需安装项目依赖或提供管理员密钥。
 
 ```sh
-git clone --branch feat/idea-hub-categories --single-branch https://github.com/AK1116q/fider.git idea-hub
+git clone --branch feat/idea-hub-reconciliation --single-branch https://github.com/AK1116q/fider.git idea-hub
 cd idea-hub
 node --test scripts/idea-webhooks/claim.test.mjs
 node scripts/idea-webhooks/run.mjs

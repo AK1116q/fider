@@ -5,7 +5,7 @@
   "engines": { "node": ">=22.18.0" },
   "scripts": {
     "check": "tsc --noEmit",
-    "test": "node --test test/rules.test.ts test/ranking.test.ts",
+    "test": "node --test test/rules.test.ts test/ranking.test.ts ../scripts/idea-webhooks/reconcile.test.mjs",
     "test:integration": "node ../scripts/idea-webhooks/run.mjs --ledger",
     "start": "node src/server.ts"
   },

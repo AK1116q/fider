@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
+import { reconcile } from "./reconcile.mjs"
 
-export async function runLedger({ admin, member, executor, until, auth }) {
+export async function runLedger({ admin, member, executor, until, auth, ids: hooks, webhook }) {
   const reviewer = "Bearer " + process.env.POINTS_REVIEW_TOKEN
   async function send(path, credential, data, expected = 200) {
     const response = await fetch("http://ledger:3010" + path, {
@@ -92,4 +93,28 @@ export async function runLedger({ admin, member, executor, until, auth }) {
   assert.deepEqual(corrections.map((e) => e.reason), Array(4).fill("deleted"))
   console.log("PASS  Board and details reconcile before and after reversal; tied ranks are retained.")
   console.log("PASS  Delete creates four reversing entries. Delayed adoption ignored. Both balances 0.")
+
+  const hookPath = "/_api/admin/webhook/" + hooks.change_status
+  await admin(hookPath, { ...webhook("change_status"), status: "disabled" }, "PUT")
+  const { number } = await member("/api/v1/posts", {
+    title: "隔离样例：漏收一次征用", description: "虚构素材", attachments: [], tags: [],
+  })
+  const points = (route, data) => send(route, data ? auth : reviewer, data)
+  const read = () => points("/ledger/" + number)
+  await until("original receipt", async () => (await read()).receipts === 1)
+  await admin("/api/v1/posts/" + number + "/status", { status: "planned", text: "确认征用", originalNumber: 0 }, "PUT")
+  const args = { number, source: "lab", tenantId: 1, fider: admin, points }
+  assert.equal((await reconcile(args)).status, "missing-adoption")
+  const conflict = async (route) => ({ ...await admin(route), user: { id: 99999 } })
+  assert.equal((await reconcile({ ...args, fider: conflict, apply: true })).status, "author-conflict")
+  assert.equal((await read()).receipts, 1)
+  assert.equal((await reconcile({ ...args, apply: true })).written, 2)
+  assert.equal((await reconcile({ ...args, apply: true })).status, "already-recorded")
+  assert.equal((await read()).receipts, 2)
+  await admin(hookPath, webhook("change_status"), "PUT")
+  const detail = await admin("/api/v1/posts/" + number)
+  const late = { ...replay, postNumber: number, authorId: detail.user.id, actorId: detail.response.user.id }
+  assert.equal((await send(hook, auth, late)).written, 0)
+  assert.deepEqual((await read()).entries.map((e) => e.points), [10, 50])
+  console.log("PASS  Disabled callback detected via REST. Dry run and conflict wrote nothing. Repair, retry and late delivery total 60.")
 }

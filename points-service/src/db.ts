@@ -15,7 +15,8 @@ export async function migrate() {
 
 // Keep only known template fields. HTTP headers, session cookies and unknown fields stay out.
 const allowed = new Set(["event", "tenantId", "postNumber", "actorId", "authorId", "title", "comment",
-  "commentId", "previous", "status", "responseText", "originalNumber", "publishUrl", "executorId"])
+  "commentId", "previous", "status", "responseText", "originalNumber", "publishUrl", "executorId",
+  "reconciledBoard", "respondedAt"])
 
 export async function store(board: string, channel: Channel, raw: unknown, now = new Date()) {
   const event = parseEvent(raw, channel)
@@ -33,6 +34,16 @@ export async function store(board: string, channel: Channel, raw: unknown, now =
       [board, postNumber])).rows[0]
     if (old && Number(old.author_id) !== authorId) throw new Conflict("post author conflict")
     const previous: State = old?.facts ?? {}
+    // A REST recovery may only fill a missing adoption. Recheck under the same lock as callbacks.
+    const recovery = raw as { reconciledBoard?: string, respondedAt?: string }
+    if (recovery.reconciledBoard !== undefined) {
+      const observed = new Date(recovery.respondedAt ?? "")
+      if (recovery.reconciledBoard !== board || event.event !== "change_status" || event.status !== "planned" ||
+          !old || previous.hold || previous.closed || previous.completed || previous.proof || previous.adopted ||
+          !Number.isFinite(observed.getTime()) || observed > now || businessDay(observed) !== day) {
+        throw new Conflict("recheck the post before reconciliation")
+      }
+    }
     const used = await db.query(
       "SELECT count(*)::int AS n FROM hub.point_events WHERE board=$1 AND user_id=$2 AND business_day=$3 AND kind='submit'",
       [board, authorId, day])
@@ -76,7 +87,13 @@ export async function store(board: string, channel: Channel, raw: unknown, now =
 export async function entries(board: string, post: number) {
   // Return both views of the post from one consistent PostgreSQL snapshot.
   const result = await pool.query(`
-    SELECT (SELECT count(*)::int FROM hub.receipts WHERE board=$1 AND post_number=$2) AS receipts,
+    SELECT $1::text AS board,
+      (SELECT json_build_object('authorId', author_id, 'adopted', facts ? 'adopted',
+          'held', facts ? 'hold' OR facts ? 'closed', 'publication', facts ? 'completed' OR facts ? 'proof')
+       FROM hub.idea_meta WHERE board=$1 AND post_number=$2) AS facts,
+      (SELECT encode(sha256(convert_to(body->>'title', 'UTF8')), 'hex') FROM hub.receipts
+       WHERE board=$1 AND post_number=$2 AND body->>'event'='new_post' ORDER BY id LIMIT 1) AS "titleHash",
+      (SELECT count(*)::int FROM hub.receipts WHERE board=$1 AND post_number=$2) AS receipts,
       COALESCE(json_agg(json_build_object(
         'id', id::text, 'userId', user_id, 'season', season, 'kind', kind,
         'points', points, 'reverses', reverses::text

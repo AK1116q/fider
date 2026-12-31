@@ -80,7 +80,7 @@ npm run test:integration
 | GET /api/leaderboard?mode=live | POINTS_VIEW_TOKEN | 返回可选月份、当前所选月份、规则及成员流水。可加 `&season=YYYY-MM`，省略时选最新月份，不存在的月份返回 400 |
 | POST /webhooks/fider | POINTS_WEBHOOK_TOKEN | 接收[四类 Fider 模板事件](../docs/idea-hub-webhooks.json) |
 | POST /review | POINTS_REVIEW_TOKEN | 受信任的评审端确认有效提交或发布证据 |
-| GET /ledger/1 | POINTS_REVIEW_TOKEN | 读取第 1 帖的接收总次数和账本明细 |
+| GET /ledger/1 | POINTS_REVIEW_TOKEN | 读取第 1 帖的接收总次数、明细、站点标识、发帖标题摘要和[对账所需的状态](../docs/idea-hub-reconciliation.md) |
 
 以下两个 JSON 对象分别用于一次独立的评审请求。第一条可由后续的私有标签对账程序提交，第二条需在核验执行人和发布链接后提交。
 
