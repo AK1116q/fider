@@ -22,6 +22,7 @@ debug.test
 cover.out
 gcloud-key.json
 coverage.tmp
+*.dump
 tsconfig.tsbuildinfo
 etc/*.pem
 fider_schema.sql

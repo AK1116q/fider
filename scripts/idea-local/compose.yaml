@@ -1,0 +1,110 @@
+# Local-only fork. The integration lab is disposable and must never mount these volumes.
+name: idea-hub-local
+networks:
+  default:
+    internal: true
+  loopback:
+volumes:
+  site_data:
+    external: true
+    name: ${IDEA_SITE_VOLUME:-idea_hub_site_v1}
+  points_data:
+    external: true
+    name: ${IDEA_POINTS_VOLUME:-idea_hub_points_v1}
+
+services:
+  db:
+    image: &postgres postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: ${LAB_DB_PASSWORD:?}
+    volumes:
+      - site_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "lab", "-d", "lab"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+  pointsdb:
+    extends: { file: ../../points-service/services.yaml, service: pointsdb }
+    restart: unless-stopped
+    volumes:
+      - points_data:/var/lib/postgresql/data
+  ledger:
+    extends: { file: ../../points-service/services.yaml, service: ledger }
+    restart: unless-stopped
+    environment:
+      FIDER_SOURCE: lab
+      FIDER_TENANT_ID: "1"
+      POINTS_VIEW_TOKEN: ${POINTS_VIEW_TOKEN:?}
+  mail:
+    extends: { file: ../idea-webhooks/compose.yaml, service: mail }
+    restart: unless-stopped
+  app:
+    extends: { file: ../idea-webhooks/compose.yaml, service: app }
+    restart: unless-stopped
+    depends_on:
+      ledger:
+        condition: service_healthy
+    environment:
+      BASE_URL: http://127.0.0.1:3200
+      POINTS_URL: http://ledger:3010
+      POINTS_VIEW_TOKEN: ${POINTS_VIEW_TOKEN:?}
+      FIDER_SOURCE: lab
+      FIDER_TENANT_ID: "1"
+      LOCALE: zh-CN
+      POST_CREATION_WITH_TAGS_ENABLED: "true"
+    volumes:
+      - ../../tmp/idea-preview/${IDEA_RELEASE:?}/fider:/app/fider:ro
+      - ../../tmp/idea-preview/${IDEA_RELEASE:?}/dist:/app/dist:ro
+      - ../../tmp/idea-preview/${IDEA_RELEASE:?}/ssr.js:/app/ssr.js:ro
+      - ../../migrations:/app/migrations:ro
+      - ../../locale:/app/locale:ro
+      - ../../views:/app/views:ro
+      - ../../static:/app/static:ro
+  portal:
+    image: node@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+    restart: unless-stopped
+    networks: [default, loopback]
+    depends_on:
+      app:
+        condition: service_healthy
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    volumes:
+      - ./portal.cjs:/portal.cjs:ro
+    ports:
+      - "127.0.0.1:3200:3200"
+      - "127.0.0.1:8225:8225"
+    command: ["node", "/portal.cjs"]
+  backup:
+    image: *postgres
+    restart: unless-stopped
+    user: postgres
+    read_only: true
+    cap_drop: [ALL]
+    depends_on:
+      db:
+        condition: service_healthy
+      pointsdb:
+        condition: service_healthy
+    environment:
+      LAB_DB_PASSWORD: ${LAB_DB_PASSWORD:?}
+      POINTS_DB_PASSWORD: ${POINTS_DB_PASSWORD:?}
+    volumes:
+      - ./backup.sh:/opt/backup.sh:ro
+      - type: bind
+        source: ${IDEA_BACKUP_DIR:?}
+        target: /backups
+        bind:
+          create_host_path: false
+    entrypoint: ["/bin/sh", "/opt/backup.sh"]
+    command: ["schedule"]
+    healthcheck:
+      test: ["CMD", "/bin/sh", "/opt/backup.sh", "health"]
+      interval: 60s
+      start_period: 30s
+      timeout: 10s
+      retries: 2

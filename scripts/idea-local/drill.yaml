@@ -1,0 +1,20 @@
+# Standalone restore rehearsal. Never overlay this file onto the live project.
+networks:
+  default:
+    internal: true
+services:
+  db:
+    extends: { file: ../idea-webhooks/compose.yaml, service: db }
+  pointsdb:
+    extends: { file: ../idea-webhooks/ledger.yaml, service: pointsdb }
+  backup:
+    extends: { file: compose.yaml, service: backup }
+    restart: "no"
+    profiles: [tools]
+    volumes:
+      - type: bind
+        source: ${IDEA_BACKUP_DIR:?}
+        target: /backups
+        read_only: true
+        bind:
+          create_host_path: false

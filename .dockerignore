@@ -1,6 +1,8 @@
 node_modules
 tests
 data
+tmp
+**/*.dump
 output
 .git
 cover.out
