@@ -52,6 +52,16 @@ export async function runSite(clients) {
   const { admin, member, until } = clients
   const anonymous = await fetch("http://app:3000/leaderboard", { redirect: "manual" })
   assert([302, 303, 307, 401, 403].includes(anonymous.status))
+  const anonymousShop = await fetch("http://app:3000/rewards", { redirect: "manual" })
+  assert([302, 303, 307, 401, 403].includes(anonymousShop.status))
+  const rewards = async (client) => {
+    const data = await client("/rewards?userId=2&score=999")
+    assert.equal(data.page, "Rewards/Rewards.page")
+    assert(!JSON.stringify(data).includes(process.env.POINTS_VIEW_TOKEN))
+    assert.deepEqual(Object.keys(data.props).sort(), ["score", "season"])
+    return data.props.score
+  }
+  assert.equal(await rewards(member), 0)
   const board = async (client) => {
     const data = await client("/leaderboard")
     assert.equal(data.settings.hasLeaderboard, true)
@@ -87,6 +97,8 @@ export async function runSite(clients) {
   assert.deepEqual(author.entries.map((e) => e.points), [50, 10])
   const other = (await board(admin)).members[0]
   assert.equal(other.total, 60)
+  assert.equal(await rewards(admin), 0)
+  assert.equal(await rewards(member), 60)
   assert(!("entries" in other))
   assert.equal((await mine(member))[0].status, "planned")
   await admin(path, { text: "测试冲正" }, "DELETE")
@@ -94,6 +106,8 @@ export async function runSite(clients) {
   console.log("PASS  My ideas: signed in author only, total votes, other votes, comments, status and deletion.")
   const zero = await until("site reversal", async () => (await board(member)).members.find((m) => m.total === 0))
   assert.equal(zero.entries.filter((e) => e.reason === "deleted").length, 2)
+  assert.equal(await rewards(member), 0)
+  console.log("PASS  Rewards preview uses only the signed-in member's score before and after reversal.")
   console.log("PASS  Fork site: private navigation, empty, unavailable, real +60 and reversal, own entries only.")
   await checkCategories(clients)
 }

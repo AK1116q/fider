@@ -105,3 +105,27 @@ func Leaderboard() web.HandlerFunc {
 		return c.Page(http.StatusOK, props)
 	}
 }
+
+// Rewards is a read-only preview. A season score is not a spendable balance.
+func Rewards() web.HandlerFunc {
+	return func(c *web.Context) error {
+		tenantID := c.Tenant().ID
+		if !env.HasLeaderboard(tenantID) {
+			return c.NotFound()
+		}
+		c.Response.Header().Set("Cache-Control", "private, no-store")
+		season := time.Now().In(time.FixedZone("UTC+8", 8*60*60)).Format("2006-01")
+		data := web.Map{"season": season, "score": nil}
+		board := readBoard(c, season, fmt.Sprintf("%s:%d", env.Config.PointsSource, tenantID))
+		if board != nil {
+			data["score"] = 0
+			for _, m := range board.Members {
+				if m.ID == c.User().ID {
+					data["score"] = m.Total
+					break
+				}
+			}
+		}
+		return c.Page(http.StatusOK, web.Props{Title: "积分商城", Page: "Rewards/Rewards.page", Data: data})
+	}
+}

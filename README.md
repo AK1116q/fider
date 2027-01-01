@@ -11,6 +11,8 @@ Fider 负责收集点子、评审征用和记录制作状态。独立的积分�
 
 **我的点子**　[个人投稿列表](docs/idea-hub-site.md#我的点子)可按状态、获赞和评论找回自己的点子，收到的赞会扣除本人投票。
 
+**积分商城预览**　[六件样品、心愿单与兑换试算](docs/idea-hub-site.md#积分商城预览)。奖品和分值均为示例，暂不开放兑换，试算不会扣分。
+
 下面是[独立积分演示](points-service/README.md)的截图。它使用三个月的虚构记录，与站内榜单分开。
 
 ![演示赛季榜，点击成员可核对每笔积分](docs/idea-hub-leaderboard.png)
@@ -35,7 +37,7 @@ Fider 负责收集点子、评审征用和记录制作状态。独立的积分�
 准备 Git、Node.js 22 或更高版本、已启动的 Docker Linux 容器引擎和支持 `docker compose up --wait` 的 Compose。下面的测试只使用 Node.js 标准库，无需安装项目依赖或提供管理员密钥。
 
 ```sh
-git clone --branch feat/idea-hub-my-ideas --single-branch https://github.com/AK1116q/fider.git idea-hub
+git clone --branch feat/idea-hub-rewards --single-branch https://github.com/AK1116q/fider.git idea-hub
 cd idea-hub
 node --test scripts/idea-webhooks/claim.test.mjs
 node scripts/idea-webhooks/run.mjs

@@ -20,7 +20,8 @@ export const Header = (props: HeaderProps) => {
   const isRoadmapActive = pathname === "/roadmap"
   const isLeaderboardActive = pathname === "/leaderboard"
   const isMyIdeasActive = pathname === "/my-ideas"
-  const isFeedbackActive = !isRoadmapActive && !isLeaderboardActive && !isMyIdeasActive
+  const isRewardsActive = pathname === "/rewards"
+  const isFeedbackActive = !isRoadmapActive && !isLeaderboardActive && !isMyIdeasActive && !isRewardsActive
 
   const handleSignInClick = () => {
     setIsSignInModalOpen(true)
@@ -61,6 +62,11 @@ export const Header = (props: HeaderProps) => {
               {fider.settings.hasLeaderboard && (
                 <a href="/leaderboard" className={`c-header__nav-link ${isLeaderboardActive ? "c-header__nav-link--active" : ""}`}>
                   排行榜
+                </a>
+              )}
+              {fider.settings.hasLeaderboard && (
+                <a href="/rewards" className={`c-header__nav-link ${isRewardsActive ? "c-header__nav-link--active" : ""}`}>
+                  积分商城
                 </a>
               )}
             </HStack>
