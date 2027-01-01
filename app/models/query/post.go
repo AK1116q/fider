@@ -34,7 +34,8 @@ type GetPostBySlug struct {
 }
 
 type GetPostByNumber struct {
-	Number int
+	Number    int
+	ForUpdate bool // Hold a row lock until the request transaction ends.
 
 	Result *entity.Post
 }

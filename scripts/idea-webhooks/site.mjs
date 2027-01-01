@@ -46,6 +46,59 @@ async function checkCategories({ admin, member, session, invite, mail, until }) 
     await assert.rejects(client(tags + "/" + original.slug, undefined, "DELETE"), /HTTP 403/)
   }
   console.log("PASS  Five public categories, repeat setup, member posting, staff tagging, admin-only management.")
+  return staff
+}
+
+async function reviewQueue(client) {
+  const { page, props } = await client("/review?moderation=pending&tenantId=99")
+  assert.equal(page, "Review/Review.page")
+  return props.ideas
+}
+
+async function checkReview({ admin, member }, staff) {
+  const anonymous = await fetch("http://app:3000/review", { redirect: "manual" })
+  assert([302, 303, 307, 401, 403].includes(anonymous.status))
+  await assert.rejects(reviewQueue(member), /HTTP 403/)
+  const posts = "/api/v1/posts"
+  const draft = { title: "不同场景的布光演示", description: "https://example.com/video?id=1", attachments: [], tags: [] }
+  const { number } = await member(posts, draft)
+  const path = posts + "/" + number
+  const review = "/_api/review/" + number
+  const findIdea = async (client) => (await reviewQueue(client)).find((p) => p.number === number)
+  const idea = await findIdea(staff)
+  assert.equal(idea.description, draft.description)
+  assert.equal(idea.author, "Author")
+  const request = { status: "declined", text: "缺少场景对照", revision: idea.revision }
+  await assert.rejects(member(review, request), /HTTP 403/)
+  await assert.rejects(admin(review, { ...request, status: "completed" }), /HTTP 400/)
+  await assert.rejects(staff(review, { ...request, text: "   " }), /HTTP 400/)
+  await assert.rejects(staff(review, { ...request, text: "长".repeat(501) }), /HTTP 400/)
+  await member(path, { ...draft, description: "更新了素材" }, "PUT")
+  await assert.rejects(admin(review, request), /HTTP 409/)
+  const updated = await findIdea(admin)
+  assert.equal(updated.status, "open")
+  assert.notEqual(updated.revision, request.revision)
+  const decision = await staff(review, { ...request, revision: updated.revision })
+  assert.deepEqual(decision, { status: "declined", response: request.text, reviewer: "Editor" })
+  assert.equal((await member(path)).response.text, request.text)
+  assert.equal((await findIdea(admin)).reviewer, "Editor")
+
+  const next = await member(posts, { ...draft, title: "手机运镜的基础技巧" })
+  const target = (await reviewQueue(staff)).find((p) => p.number === next.number)
+  const decide = (client, text) => client("/_api/review/" + target.number, { ...request, text, revision: target.revision })
+  const results = await Promise.allSettled([decide(admin, "选题相似"), decide(staff, "缺少示例")])
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1)
+  assert.match(results.find((r) => r.status === "rejected").reason.message, /HTTP 409/)
+  const winner = results.find((r) => r.status === "fulfilled").value
+  assert.equal((await member(posts + "/" + target.number)).response.text, winner.response)
+
+  await admin("/_api/admin/settings/privacy", {
+    isPrivate: true, isSignUpDisabled: true, isFeedEnabled: false, isModerationEnabled: true,
+  })
+  const pending = await member(posts, { ...draft, title: "等待平台审核的演示" })
+  assert.equal(pending.isApproved, false)
+  assert(!(await reviewQueue(admin)).some((p) => p.number === pending.number))
+  console.log("PASS  Review queue: staff only, public reply, stale edits, concurrent decisions and pending exclusion.")
 }
 
 export async function runSite(clients) {
@@ -91,7 +144,13 @@ export async function runSite(clients) {
   await member(path + "/votes", undefined, "DELETE")
   const [withoutSelf] = await mine(member)
   assert.deepEqual([withoutSelf.likes, withoutSelf.votes], [1, 1])
-  await admin(path + "/status", { status: "planned", text: "已征用", originalNumber: 0 }, "PUT")
+  const [submittedForReview] = await reviewQueue(admin)
+  assert.equal(submittedForReview.number, post.number)
+  assert.deepEqual([submittedForReview.votes, submittedForReview.comments], [1, 1])
+  const reviewPath = "/_api/review/" + post.number
+  const decision = { status: "planned", text: "已征用", revision: submittedForReview.revision }
+  assert.equal((await admin(reviewPath, decision)).status, "planned")
+  await assert.rejects(admin(reviewPath, decision), /HTTP 409/)
   const author = await until("site award", async () => (await board(member)).members.find((m) => m.total === 60))
   assert.equal(author.name, "Author")
   assert.deepEqual(author.entries.map((e) => e.points), [50, 10])
@@ -103,11 +162,14 @@ export async function runSite(clients) {
   assert.equal((await mine(member))[0].status, "planned")
   await admin(path, { text: "测试冲正" }, "DELETE")
   assert.deepEqual(await mine(member), [])
+  assert.deepEqual(await reviewQueue(admin), [])
+  await assert.rejects(admin(reviewPath, decision), /HTTP 409/)
   console.log("PASS  My ideas: signed in author only, total votes, other votes, comments, status and deletion.")
   const zero = await until("site reversal", async () => (await board(member)).members.find((m) => m.total === 0))
   assert.equal(zero.entries.filter((e) => e.reason === "deleted").length, 2)
   assert.equal(await rewards(member), 0)
   console.log("PASS  Rewards preview uses only the signed-in member's score before and after reversal.")
   console.log("PASS  Fork site: private navigation, empty, unavailable, real +60 and reversal, own entries only.")
-  await checkCategories(clients)
+  const staff = await checkCategories(clients)
+  await checkReview(clients, staff)
 }

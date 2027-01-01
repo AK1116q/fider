@@ -350,7 +350,11 @@ func getPostBySlug(ctx context.Context, q *query.GetPostBySlug) error {
 
 func getPostByNumber(ctx context.Context, q *query.GetPostByNumber) error {
 	return using(ctx, func(trx *dbx.Trx, tenant *entity.Tenant, user *entity.User) error {
-		post, err := querySinglePost(ctx, trx, buildSinglePostQuery(user, "p.tenant_id = $1 AND p.number = $2"), tenant.ID, q.Number)
+		sql := buildSinglePostQuery(user, "p.tenant_id = $1 AND p.number = $2")
+		if q.ForUpdate {
+			sql += " FOR UPDATE OF p"
+		}
+		post, err := querySinglePost(ctx, trx, sql, tenant.ID, q.Number)
 		if err != nil {
 			return errors.Wrap(err, "failed to get post with number '%d'", q.Number)
 		}

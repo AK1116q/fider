@@ -88,7 +88,7 @@
     }
   }
 
-  @media (max-width: 760px) {
+  @media (max-width: 991px) {
     .c-header__brand {
       flex: 1 1 0;
     }
@@ -100,14 +100,21 @@
       gap: 6px;
       margin: 0;
     }
-    .c-header__nav-link {
+    .c-header__nav .c-header__nav-link {
       margin-inline-start: 0;
       padding: 6px 0;
     }
   }
-  @media (max-width: 380px) {
+  @media (max-width: 425px) {
     .c-header__nav-link {
       font-size: 0.8rem;
+    }
+  }
+  @media (max-width: 374px) {
+    .c-header__nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      justify-items: center;
     }
   }
 }
