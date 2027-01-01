@@ -5,7 +5,7 @@ import React from "react"
 import { Comment, Post, Tag, Vote } from "@fider/models"
 import { PostDetails } from "@fider/components/PostDetails"
 
-interface ShowPostPageProps {
+export interface ShowPostPageProps {
   post: Post
   subscribed: boolean
   comments: Comment[]

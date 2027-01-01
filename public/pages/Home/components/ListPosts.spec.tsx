@@ -4,6 +4,7 @@ import { Post, PostStatus, Tag, UserRole, UserStatus } from "@fider/models"
 import { FiderContext } from "@fider/services"
 import { fiderMock } from "@fider/services/testing"
 import { ListPosts } from "./ListPosts"
+import { formatVideoSubmission } from "./VideoSubmission"
 
 const tag: Tag = { id: 1, name: "Bug", slug: "bug", color: "ff0000", isPublic: true }
 const post: Post = {
@@ -59,5 +60,23 @@ describe("<ListPosts />", () => {
     expect(onPostClick).toHaveBeenCalledTimes(1)
     expect(onPostClick).toHaveBeenCalledWith(post.number, post.slug)
     expect(onTagClick).not.toHaveBeenCalled()
+  })
+
+  test("opens the video separately and keeps the reason readable without exposing the raw share text", () => {
+    const url = "https://example.com/watch?v=12"
+    const description = formatVideoSubmission({ url, audience: "产品账号", feasibility: "容易复刻", reason: "开头的转场很有趣" })
+    render(
+      <FiderContext.Provider value={fiderMock.authenticated()}>
+        <ListPosts posts={[{ ...post, description }]} tags={[]} emptyText="" onPostClick={onPostClick} />
+      </FiderContext.Provider>
+    )
+    const link = screen.getByRole("link", { name: /查看视频 · example.com/ })
+    expect(link.getAttribute("href")).toBe(url)
+    expect(link.getAttribute("rel")).toContain("noreferrer")
+    expect(link.parentElement?.closest("a")).toBeNull()
+    fireEvent.click(link)
+    expect(onPostClick).not.toHaveBeenCalled()
+    expect(screen.getByText("开头的转场很有趣")).toBeTruthy()
+    expect(screen.getByText("适用对象 · 产品账号")).toBeTruthy()
   })
 })

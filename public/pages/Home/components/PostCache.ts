@@ -1,10 +1,15 @@
 import { cache } from "@fider/services"
+import { feasibilityOptions } from "./VideoSubmission"
 
 export const CACHE_KEYS = {
   TITLE: "PostInput-Title",
   DESCRIPTION: "PostInput-Description",
   ATTACHMENT: "PostInput-Attachment",
   TAGS: "PostInput-Tags",
+  VIDEO_MODE: "PostInput-VideoMode",
+  VIDEO_URL: "PostInput-VideoUrl",
+  VIDEO_AUDIENCE: "PostInput-VideoAudience",
+  VIDEO_FEASIBILITY: "PostInput-VideoFeasibility",
   POST_PENDING: "PostInput-PostPending",
 } as const
 
@@ -31,6 +36,25 @@ export const clearCachedDescription = (): void => {
 const getCachedValue = (key: string): string => {
   return cache.local.get(key) || ""
 }
+
+export const getCachedVideo = () => {
+  const feasibility = getCachedValue(CACHE_KEYS.VIDEO_FEASIBILITY)
+  return {
+    url: getCachedValue(CACHE_KEYS.VIDEO_URL),
+    audience: getCachedValue(CACHE_KEYS.VIDEO_AUDIENCE),
+    feasibility: feasibilityOptions.includes(feasibility) ? feasibility : feasibilityOptions[0],
+  }
+}
+
+export const setCachedVideo = (video: ReturnType<typeof getCachedVideo>): void => {
+  cache.local.set(CACHE_KEYS.VIDEO_URL, video.url)
+  cache.local.set(CACHE_KEYS.VIDEO_AUDIENCE, video.audience)
+  cache.local.set(CACHE_KEYS.VIDEO_FEASIBILITY, video.feasibility)
+}
+
+export const getCachedVideoMode = () => getCachedValue(CACHE_KEYS.VIDEO_MODE) === "true"
+
+export const setCachedVideoMode = (enabled: boolean) => cache.local.set(CACHE_KEYS.VIDEO_MODE, enabled.toString())
 
 export const getCachedTags = (): string[] => {
   const cacheValue = getCachedValue(CACHE_KEYS.TAGS)

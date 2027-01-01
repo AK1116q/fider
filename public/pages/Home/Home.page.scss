@@ -48,40 +48,76 @@
 
     &__posts-col {
       grid-column: span 2 / span 2;
+      min-width: 0;
     }
 
-    &__add-idea-btn {
-      width: 100%;
+    &__compose {
+      display: flex;
+      align-items: center;
       margin-bottom: spacing(6);
-      padding: spacing(5);
+      padding-right: clamp(10px, 2vw, 20px);
       background-color: var(--colors-white);
       border: 1px solid var(--colors-gray-200);
       border-radius: get("border.radius.xlarge");
       box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
-      cursor: pointer;
       transition: box-shadow 0.2s ease-in-out;
-      font-size: get("font.size.lg");
-      font-weight: get("font.weight.medium");
-      color: var(--colors-gray-700);
-      text-align: left;
 
       @include dark-mode {
         background-color: var(--colors-gray-200);
       }
 
       &:hover {
-        box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        box-shadow:
+          0 10px 15px -3px rgb(0 0 0 / 0.1),
+          0 4px 6px -4px rgb(0 0 0 / 0.1);
       }
 
-      &:focus {
-        outline: 2px solid var(--colors-primary-base);
-        outline-offset: 2px;
+      button {
+        display: flex;
+        align-items: center;
+        gap: spacing(2);
+        border: 0;
+        cursor: pointer;
+        &:focus-visible {
+          outline: 2px solid var(--colors-primary-base);
+          outline-offset: 2px;
+        }
+      }
+    }
+
+    &__add-idea-btn {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      padding: clamp(10px, 2vw, 20px);
+      font-size: clamp(1rem, 2vw, 1.125rem);
+      font-weight: get("font.weight.medium");
+      color: var(--colors-gray-700);
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+
+    &__add-video {
+      flex-shrink: 0;
+      color: white;
+      background: var(--colors-primary-base);
+      font-size: 0.9rem;
+      font-weight: 600;
+      border-radius: 10px;
+      padding: 11px 14px;
+      svg,
+      img {
+        width: 20px;
+        height: 20px;
+      }
+      &:hover {
+        filter: brightness(0.9);
       }
     }
 
     &__add-idea-icon {
-      width: 40px;
-      height: 40px;
+      width: clamp(28px, 5vw, 40px);
+      height: clamp(28px, 5vw, 40px);
       color: var(--colors-primary-base);
       flex-shrink: 0;
     }

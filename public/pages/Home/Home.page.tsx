@@ -1,6 +1,7 @@
 import "./Home.page.scss"
 import NoDataIllustration from "@fider/assets/images/undraw-no-data.svg"
 import IconPlusCircle from "@fider/assets/images/heroicons-pluscircle.svg"
+import IconPlay from "@fider/assets/images/heroicons-play.svg"
 import IconArrowLeft from "@fider/assets/images/heroicons-arrowleft.svg"
 
 import React, { useEffect, useState, useRef } from "react"
@@ -52,6 +53,7 @@ const HomePage = (props: HomePageProps) => {
   const fider = useFider()
   const postsContainerRef = useRef<PostsContainer>(null)
   const [isShareFeedbackOpen, setIsShareFeedbackOpen] = useState(isPostPending())
+  const [initialVideo, setInitialVideo] = useState<boolean>()
 
   const { selectedPostId, handlePostClick, handleCloseOverlay, setIsPostDirty } = usePostOverlay({
     basePath: "/",
@@ -84,7 +86,8 @@ What can we do better? This is the place for you to vote, discuss and share idea
 
   const defaultInvitation = i18n._({ id: "home.form.defaultinvitation", message: "Enter your suggestion here..." })
 
-  const handleNewPost = () => {
+  const handleNewPost = (video: boolean) => {
+    setInitialVideo(video)
     setIsShareFeedbackOpen(true)
   }
 
@@ -119,6 +122,7 @@ What can we do better? This is the place for you to vote, discuss and share idea
   return (
     <>
       <ShareFeedback
+        initialVideo={initialVideo}
         tags={props.tags}
         placeholder={fider.session.tenant.invitation || defaultInvitation}
         isOpen={isShareFeedbackOpen && !fider.isReadOnly}
@@ -144,12 +148,18 @@ What can we do better? This is the place for you to vote, discuss and share idea
             </div>
           </div>
           <div className="p-home__posts-col">
-            <button className="p-home__add-idea-btn" onClick={handleNewPost}>
-              <HStack spacing={4} align="center">
-                <Icon sprite={IconPlusCircle} className="p-home__add-idea-icon" />
-                <span>{fider.session.tenant.invitation || defaultInvitation}</span>
-              </HStack>
-            </button>
+            {!fider.isReadOnly && (
+              <div className="p-home__compose">
+                <button className="p-home__add-idea-btn" onClick={() => handleNewPost(false)}>
+                  <Icon sprite={IconPlusCircle} className="p-home__add-idea-icon" />
+                  <span>{fider.session.tenant.invitation || defaultInvitation}</span>
+                </button>
+                <button className="p-home__add-video" onClick={() => handleNewPost(true)}>
+                  <Icon sprite={IconPlay} />
+                  视频投稿
+                </button>
+              </div>
+            )}
             {props.totalPosts === 0 ? (
               <Lonely />
             ) : (

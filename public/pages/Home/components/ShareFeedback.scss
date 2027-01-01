@@ -35,6 +35,115 @@
     flex: 1;
     overflow-y: auto;
   }
+
+  &__heading,
+  &__mode,
+  &__mode button,
+  &__source a {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__heading {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: spacing(5);
+  }
+
+  &__mode {
+    padding: 4px;
+    background: var(--colors-gray-100);
+    border-radius: 10px;
+    button {
+      flex: 1 0 auto;
+      justify-content: center;
+      border: 0;
+      border-radius: 7px;
+      padding: 8px 12px;
+      background: transparent;
+      color: var(--colors-gray-800);
+      font-weight: 500;
+      font-size: 0.875rem;
+      cursor: pointer;
+      &:hover {
+        color: var(--colors-primary-base);
+      }
+      &.c-share-feedback__selected {
+        color: var(--colors-primary-base);
+        background: var(--colors-white);
+        box-shadow: 0 1px 4px #0002;
+      }
+    }
+  }
+  &__mode svg,
+  &__source svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+
+  &__source {
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+    margin-bottom: 12px;
+    &:not(:empty) {
+      margin-top: 8px;
+    }
+    a {
+      width: fit-content;
+      color: var(--colors-primary-base);
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+    span {
+      color: var(--colors-red-700);
+    }
+  }
+
+  &__reason {
+    margin-bottom: spacing(3);
+    font-weight: 600;
+    span {
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: var(--colors-gray-700);
+    }
+  }
+
+  &__details {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(140px, 1fr);
+    gap: 16px;
+    margin-bottom: spacing(5);
+    .c-form-field {
+      margin: 0;
+    }
+    select {
+      width: 100%;
+      background: var(--colors-white);
+      color: inherit;
+      padding: 0 10px;
+      border: 1px solid var(--colors-gray-300);
+      border-radius: 8px;
+      height: calc(#{get("font.size.xl")} + #{sizing(4)} + 2px);
+      cursor: pointer;
+    }
+  }
+
+  @media (max-width: 550px) {
+    &__content {
+      padding: spacing(4);
+    }
+    &__mode {
+      width: 100%;
+    }
+    &__details {
+      grid-template-columns: 1fr;
+    }
+  }
 }
 
 .c-share-feedback-form {
@@ -62,7 +171,7 @@
       cursor: pointer;
       font-size: 0.875rem;
       &:hover,
-      &[aria-pressed="true"] {
+      &.c-share-feedback__selected {
         color: var(--colors-primary-base);
         border-color: currentColor;
         background: #537bff0d;
@@ -94,7 +203,7 @@
   }
 }
 
-// Sign-in is inert until the title is long enough, so dim it to match
+// Dim the sign-in form while the draft is incomplete.
 .c-share-feedback-signin--locked {
   opacity: 0.45;
   transition: opacity 0.2s;

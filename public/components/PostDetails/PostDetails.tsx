@@ -1,4 +1,6 @@
 import "./PostDetails.scss"
+import { IdeaDescription } from "../IdeaDescription"
+import type { ShowPostPageProps } from "@fider/pages/ShowPost/ShowPost.page"
 
 import React, { useState, useEffect, useCallback } from "react"
 
@@ -13,21 +15,7 @@ import IconDotsHorizontal from "@fider/assets/images/heroicons-dots-horizontal.s
 import IconPlus from "@fider/assets/images/heroicons-plus.svg"
 import IconCheck from "@fider/assets/images/heroicons-check.svg"
 
-import {
-  ResponseDetails,
-  Button,
-  UserName,
-  Moment,
-  Markdown,
-  Input,
-  Form,
-  Icon,
-  Avatar,
-  PoweredByFider,
-  RSSModal,
-  ResponseLozenge,
-  Dropdown,
-} from "@fider/components"
+import { ResponseDetails, Button, UserName, Moment, Input, Form, Icon, Avatar, PoweredByFider, RSSModal, ResponseLozenge, Dropdown } from "@fider/components"
 import { CommentInput } from "@fider/pages/ShowPost/components/CommentInput"
 import { ShowComment } from "@fider/pages/ShowPost/components/ShowComment"
 import { groupThreads } from "@fider/pages/ShowPost/components/groupThreads"
@@ -116,48 +104,35 @@ export const PostDetails: React.FC<PostDetailsProps> = (props) => {
       return // Already have data from SSR
     }
 
+    const controller = new AbortController()
     const fetchData = async () => {
       setLoading(true)
       try {
-        const [postResponse, commentsResult, tagsResult] = await Promise.all([
-          fetch(`/api/v1/posts/${props.postNumber}`).then((r) => r.json()),
-          fetch(`/api/v1/posts/${props.postNumber}/comments`).then((r) => r.json()),
-          fetch(`/api/v1/tags`).then((r) => r.json()),
-        ])
-
-        if (postResponse) {
-          setPost(postResponse)
-          setNewTitle(postResponse.title)
-          setNewDescription(postResponse.description)
-        }
-
-        setComments(commentsResult || [])
-        setTags(tagsResult || [])
-
-        const votesResult = await actions.listVotes(props.postNumber)
-        // Limit votes to 24 to match SSR behavior
-        setVotes(votesResult.ok ? votesResult.data.slice(0, 24) : [])
-
-        // Fetch subscription status if authenticated
-        if (Fider.session.isAuthenticated) {
-          try {
-            const subResponse = await fetch(`/api/v1/posts/${props.postNumber}/subscription`)
-            if (subResponse.ok) {
-              const subData = await subResponse.json()
-              setSubscribed(subData.subscribed || false)
-            }
-          } catch (e) {
-            // Ignore subscription errors
-          }
-        }
-      } catch (err) {
-        console.error("Failed to fetch post data:", err)
+        // Use the same payload as a direct visit. The subscription API only supports writes.
+        const response = await fetch(`/posts/${props.postNumber}`, {
+          headers: { Accept: "application/json" },
+          signal: controller.signal,
+        })
+        if (!response.ok) throw new Error("Post unavailable")
+        const { props: data }: { props: ShowPostPageProps } = await response.json()
+        if (controller.signal.aborted) return
+        if (data.post.number !== props.postNumber) throw new Error("Unexpected post")
+        setPost(data.post)
+        setNewTitle(data.post.title)
+        setNewDescription(data.post.description)
+        setComments(data.comments || [])
+        setTags(data.tags || [])
+        setVotes(data.votes || [])
+        setSubscribed(data.subscribed)
+      } catch {
+        if (!controller.signal.aborted) setPost(null)
       } finally {
-        setLoading(false)
+        if (!controller.signal.aborted) setLoading(false)
       }
     }
 
     fetchData()
+    return () => controller.abort()
   }, [props.postNumber, props.initialPost])
 
   // Replies always go to the top-level comment; replying to a reply prefills an @mention of its author
@@ -335,6 +310,9 @@ export const PostDetails: React.FC<PostDetailsProps> = (props) => {
 
   const hideRSSModal = () => setIsRSSModalOpen(false)
 
+  if (!loading && !post) {
+    return <a href={`/posts/${props.postNumber}`}>加载失败，重新打开原帖</a>
+  }
   if (loading || !post) {
     return (
       <div className="p-show-post">
@@ -446,7 +424,7 @@ export const PostDetails: React.FC<PostDetailsProps> = (props) => {
           {/* Description - Full width */}
           {!editMode ? (
             <div className="p-show-post__description-section">
-              {post.description && <Markdown className="p-show-post__description" text={post.description} style="full" />}
+              {post.description && <IdeaDescription className="p-show-post__description" description={post.description} />}
               {!post.description && (
                 <em className="text-muted">
                   <Trans id="showpost.message.nodescription">No description provided.</Trans>

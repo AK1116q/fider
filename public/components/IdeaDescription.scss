@@ -1,0 +1,37 @@
+.c-idea-description {
+  overflow-wrap: anywhere;
+  &__details {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-bottom: 12px;
+    color: var(--colors-gray-700);
+    font-size: 0.875rem;
+    line-height: 1.5;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: var(--colors-gray-100);
+      border: 1px solid var(--colors-gray-200);
+      color: var(--colors-primary-base);
+      font-weight: 600;
+      text-decoration: none;
+      &:hover {
+        border-color: currentColor;
+      }
+    }
+
+    svg,
+    img {
+      width: 20px;
+      height: 20px;
+      flex: none;
+    }
+  }
+}

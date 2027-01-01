@@ -2,7 +2,9 @@ import "./ShareFeedback.scss"
 
 import React, { useEffect, useRef, useState } from "react"
 import { SignInControl } from "@fider/components/common/SignInControl"
-import { Modal, CloseIcon, Form, Button, Input, LegalFooter } from "@fider/components/common"
+import { Modal, CloseIcon, Form, Button, Input, LegalFooter, Icon } from "@fider/components/common"
+import lightBulb from "@fider/assets/images/heroicons-light-bulb.svg"
+import play from "@fider/assets/images/heroicons-play.svg"
 import { useFider } from "@fider/hooks"
 import { Trans } from "@lingui/react/macro"
 import { actions, Failure, querystring, classSet, cache, navigator } from "@fider/services"
@@ -17,23 +19,29 @@ import {
   getCachedDescription,
   getCachedTags,
   getCachedTitle,
+  getCachedVideo,
+  getCachedVideoMode,
   setCachedDescription,
   setCachedTags,
   setCachedTitle,
+  setCachedVideo,
+  setCachedVideoMode,
   setPostPending,
 } from "./PostCache"
 import { useAttachments } from "@fider/hooks/useAttachments"
+import { extractVideoUrl, feasibilityOptions, formatVideoSubmission, videoUrl } from "./VideoSubmission"
 
 interface ShareFeedbackProps {
   isOpen: boolean
   placeholder: string
   onClose: () => void
   tags: Tag[]
+  initialVideo?: boolean
 }
 
 export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
   const fider = useFider()
-  const { isOpen, onClose } = props
+  const { isOpen, onClose, initialVideo } = props
 
   const getTagsCachedValue = (): Tag[] => {
     if (!categories.length) {
@@ -56,6 +64,8 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
 
   const [title, setTitle] = useState(getCachedTitle())
   const [description, setDescription] = useState(prefillTemplate ? descriptionTemplate : getCachedDescription())
+  const [videoMode, setVideoMode] = useState(() => initialVideo ?? getCachedVideoMode())
+  const [video, setVideo] = useState(getCachedVideo)
   const { attachments, handleImageUploaded, getImageSrc, clearAttachments } = useAttachments({
     cacheKey: CACHE_KEYS.ATTACHMENT,
     useLocalStorage: true,
@@ -97,8 +107,29 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
   }
 
   useEffect(() => {
-    if (isOpen) titleRef.current?.focus()
-  }, [isOpen])
+    if (!isOpen) return
+    if (initialVideo !== undefined) changeMode(initialVideo)
+    titleRef.current?.focus()
+  }, [isOpen, initialVideo])
+
+  const changeMode = (enabled: boolean) => {
+    setVideoMode(enabled)
+    setCachedVideoMode(enabled)
+  }
+
+  const changeVideo = (changes: Partial<typeof video>) => {
+    const updated = { ...video, ...changes }
+    setVideo(updated)
+    setCachedVideo(updated)
+  }
+
+  const pasteLink = (event: React.ClipboardEvent) => {
+    const url = extractVideoUrl(event.clipboardData.getData("text/plain"))
+    if (url && !fider.isReadOnly) {
+      event.preventDefault()
+      changeVideo({ url })
+    }
+  }
 
   const handleTitleChange = (value: string) => {
     setTitle(value)
@@ -134,14 +165,21 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
 
   const clearError = () => setError(undefined)
 
+  // Match CreateNewPost's normalized UTF-8 byte limits for both submission modes.
+  const titleBytes = new TextEncoder().encode(title.replace(/[ \t\n\r\f]+/g, " ").trim()).length
+  const isTitleLongEnough = titleBytes >= 10
+  const url = videoMode ? videoUrl(video.url.trim()) : undefined
+  const hasReason = description.trim() !== "" && description.trim() !== descriptionTemplate.trim()
+  const canSubmit = !fider.isReadOnly && isTitleLongEnough && titleBytes <= 100 && (!videoMode || (!!url && hasReason))
+
   const finaliseFeedback = async () => {
-    if (title) {
+    if (canSubmit) {
       const minDelay = new Promise((resolve) => setTimeout(resolve, 1000))
 
       const [result] = await Promise.all([
         actions.createPost(
           title,
-          description,
+          url ? formatVideoSubmission({ ...video, url, reason: description }) : description,
           attachments,
           tags.map((tag) => tag.slug)
         ),
@@ -160,6 +198,9 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
         navigator.goTo(`/posts/${result.data.number}/${result.data.slug}`)
       } else if (result.error) {
         setError(result.error)
+        // The title and its duplicate warning can be off-screen on a phone.
+        if (result.error.errors?.some((item) => item.field === "title")) titleRef.current?.focus()
+        else titleRef.current?.closest("form")?.scrollIntoView?.({ block: "start" })
       }
     }
   }
@@ -172,9 +213,6 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
   }
 
   const isAuthenticated = fider.session.isAuthenticated || justVerified
-  // The server checks the title length in UTF-8 bytes (Go's len), so count the same way,
-  // otherwise CJK titles the server accepts can't be submitted (#1738).
-  const isTitleLongEnough = new TextEncoder().encode(title.replace(/\s+/g, " ").trim()).length >= 10
 
   return (
     <Modal.Window className="c-share-feedback" isOpen={isOpen} onClose={handleClose} size="fullscreen" center={false}>
@@ -185,29 +223,76 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
       </Modal.Header>
       <Modal.Content>
         <div className="c-share-feedback__content mb-4">
-          <h1 className="text-large pb-6">
-            <Trans id="newpost.modal.title">Share your idea...</Trans>
-          </h1>
+          <div className="c-share-feedback__heading">
+            <h1 className="text-large">
+              <Trans id="newpost.modal.title">Share your idea...</Trans>
+            </h1>
+            <div className="c-share-feedback__mode" role="group" aria-label="投稿类型">
+              <button type="button" className={!videoMode ? "c-share-feedback__selected" : ""} aria-pressed={!videoMode} onClick={() => changeMode(false)}>
+                <Icon sprite={lightBulb} />
+                普通想法
+              </button>
+              <button type="button" className={videoMode ? "c-share-feedback__selected" : ""} aria-pressed={videoMode} onClick={() => changeMode(true)}>
+                <Icon sprite={play} />
+                视频投稿
+              </button>
+            </div>
+          </div>
           <div className="c-share-feedback-form">
             <Form error={error}>
               <Input
                 field="title"
                 inputRef={titleRef}
                 maxLength={255}
-                label={i18n._({ id: "newpost.modal.title.label", message: "Give your idea a title" })}
+                label={videoMode ? "投稿标题" : i18n._({ id: "newpost.modal.title.label", message: "Give your idea a title" })}
                 value={title}
                 disabled={fider.isReadOnly}
                 onChange={handleTitleChange}
                 onKeyDown={handleKeyDown}
-                placeholder={i18n._({ id: "newpost.modal.title.placeholder", message: "Something short and snappy, sum it up in a few words" })}
+                placeholder={
+                  videoMode
+                    ? "例如，用一个长镜头介绍新品"
+                    : i18n._({ id: "newpost.modal.title.placeholder", message: "Something short and snappy, sum it up in a few words" })
+                }
               >
                 {!isTitleLongEnough && (
                   <p className="c-share-feedback__title-hint text-sm text-blue-600 mt-1 pl-1">
                     <Trans id="newpost.modal.title.tooshort">Keep going - add a few more words!</Trans>
                   </p>
                 )}
+                {titleBytes > 100 && <p className="text-sm text-red-700 mt-1">标题过长，请缩短到 100 字节以内（约 33 个汉字）。</p>}
               </Input>
-              <div className="mb-4">
+              {videoMode && (
+                <div onPaste={pasteLink}>
+                  <Input
+                    field="videoUrl"
+                    label="视频链接"
+                    inputMode="url"
+                    value={video.url}
+                    disabled={fider.isReadOnly}
+                    onChange={(value) => changeVideo({ url: value })}
+                    onKeyDown={handleKeyDown}
+                    placeholder="粘贴链接或整段分享文案，自动提取第一个网址"
+                  >
+                    <div className="c-share-feedback__source" aria-live="polite">
+                      {url ? (
+                        <a href={url} target="_blank" rel="noopener noreferrer nofollow">
+                          <Icon sprite={play} />
+                          打开视频 · {new URL(url).hostname} ↗
+                        </a>
+                      ) : video.url ? (
+                        <span>请输入完整的 http:// 或 https:// 链接，请勿包含登录信息。</span>
+                      ) : null}
+                    </div>
+                  </Input>
+                </div>
+              )}
+              <div className="mb-4" role={videoMode ? "group" : undefined} aria-label={videoMode ? "推荐理由" : undefined}>
+                {videoMode && (
+                  <p className="c-share-feedback__reason">
+                    推荐理由 <span>必填</span>
+                  </p>
+                )}
                 <CommentEditor
                   field="description"
                   onChange={handleDescriptionChange}
@@ -215,14 +300,45 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
                   disabled={fider.isReadOnly}
                   maxAttachments={3}
                   maxImageSizeKB={5 * 1024}
-                  placeholder={i18n._({
-                    id: "newpost.modal.description.placeholder",
-                    message: "Paste a video link and explain why you recommend it, or describe your idea.",
-                  })}
+                  placeholder={
+                    videoMode
+                      ? "视频里哪一点值得借鉴？我们可以怎么做？"
+                      : i18n._({
+                          id: "newpost.modal.description.placeholder",
+                          message: "Paste a video link and explain why you recommend it, or describe your idea.",
+                        })
+                  }
                   onImageUploaded={handleImageUploaded}
                   onGetImageSrc={getImageSrc}
                 />
               </div>
+              {videoMode && (
+                <div className="c-share-feedback__details">
+                  <Input
+                    field="videoAudience"
+                    label="适用账号或对象（选填）"
+                    value={video.audience}
+                    maxLength={60}
+                    disabled={fider.isReadOnly}
+                    onChange={(audience) => changeVideo({ audience })}
+                    onKeyDown={handleKeyDown}
+                    placeholder="例如，产品账号、新用户"
+                  />
+                  <div className="c-form-field">
+                    <label htmlFor="video-feasibility">复刻难度</label>
+                    <select
+                      id="video-feasibility"
+                      value={video.feasibility}
+                      disabled={fider.isReadOnly}
+                      onChange={(e) => changeVideo({ feasibility: e.target.value })}
+                    >
+                      {feasibilityOptions.map((option) => (
+                        <option key={option}>{option}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
               <SimilarPosts title={title} tags={props.tags} />
               {categories.length > 0 && (
                 <fieldset className="c-share-feedback__categories">
@@ -236,6 +352,7 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
                         <button
                           key={tag.id}
                           type="button"
+                          className={selected ? "c-share-feedback__selected" : ""}
                           aria-pressed={selected}
                           disabled={fider.isReadOnly}
                           onClick={() => handleTagsChanged(selected ? tags.filter((t) => t.id !== tag.id) : [...tags, tag])}
@@ -251,12 +368,12 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
             </Form>
           </div>
         </div>
-        {/* For unauthenticated users, always show the sign-in control, locked until the title is long enough */}
+        {/* Use the same validation before sign-in and after verification. */}
         {!isAuthenticated ? (
           <div className="c-share-feedback__content">
             <div
-              className={classSet({ "c-share-feedback-signin": true, "c-share-feedback-signin--locked": !isTitleLongEnough })}
-              {...(!isTitleLongEnough && { inert: "true" })}
+              className={classSet({ "c-share-feedback-signin": true, "c-share-feedback-signin--locked": !canSubmit })}
+              {...(!canSubmit && { inert: "true" })}
             >
               <h2 className="text-title text-center mb-4">
                 <Trans id="newpost.modal.submit">Submit your idea</Trans>
@@ -274,8 +391,8 @@ export const ShareFeedback: React.FC<ShareFeedbackProps> = (props) => {
           <div className="c-share-feedback__content">
             <div className="c-share-feedback-signin">
               <div className="flex justify-center">
-                <Button variant="primary" onClick={finaliseFeedback} disabled={!isTitleLongEnough}>
-                  <Trans id="newpost.modal.submit">Submit your idea</Trans>
+                <Button variant="primary" onClick={finaliseFeedback} disabled={!canSubmit}>
+                  {videoMode ? "提交视频投稿" : <Trans id="newpost.modal.submit">Submit your idea</Trans>}
                 </Button>
               </div>
             </div>

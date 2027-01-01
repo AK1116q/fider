@@ -59,9 +59,20 @@
     display: block;
     text-decoration: none;
     color: inherit;
+    // Cover the card without nesting the video and category links inside the post link.
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: get("border.radius.xlarge");
+    }
   }
 
   &__post {
+    position: relative;
+    a:not(.c-posts-container__post-link) {
+      position: relative;
+    }
     background-color: var(--colors-white);
     @include dark-mode {
       background-color: var(--colors-gray-200);
@@ -71,8 +82,10 @@
     box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
     transition: box-shadow 0.2s ease-in-out;
 
-    .c-posts-container__post-link:hover & {
-      box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    &:hover {
+      box-shadow:
+        0 10px 15px -3px rgb(0 0 0 / 0.1),
+        0 4px 6px -4px rgb(0 0 0 / 0.1);
     }
   }
 
@@ -83,7 +96,7 @@
     line-height: 1.4;
     transition: color 0.2s ease-in-out;
 
-    .c-posts-container__post-link:hover & {
+    .c-posts-container__post:hover & {
       color: var(--colors-primary-base);
     }
   }

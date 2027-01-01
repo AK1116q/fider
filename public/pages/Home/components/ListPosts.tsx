@@ -1,6 +1,7 @@
 import React from "react"
 import { Post, Tag, CurrentUser } from "@fider/models"
-import { ShowTag, Markdown, Icon, ResponseLozenge } from "@fider/components"
+import { ShowTag, Icon, ResponseLozenge } from "@fider/components"
+import { IdeaDescription } from "@fider/components/IdeaDescription"
 import IconChatAlt2 from "@fider/assets/images/heroicons-chat-alt-2.svg"
 import IconCheck from "@fider/assets/images/heroicons-check.svg"
 import { HStack, VStack } from "@fider/components/layout"
@@ -31,19 +32,22 @@ const ListPostItem = (props: {
   const votes = props.post.votesCount
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if ((e.target as Element).closest("a") !== e.currentTarget) return
-    if (props.onPostClick) {
+    if (props.onPostClick && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
       e.preventDefault()
       props.onPostClick(props.post.number, props.post.slug)
     }
   }
 
   return (
-    <a href={`/posts/${props.post.number}/${props.post.slug}`} className="c-posts-container__post-link" onClick={handleClick}>
+    <article>
       <VStack className="c-posts-container__post w-full" spacing={4}>
         <HStack justify="between" align="start">
           <HStack spacing={2} align="start" className="w-full">
-            <h3 className="c-posts-container__post-title text-break">{props.post.title}</h3>
+            <h3 className="c-posts-container__post-title text-break">
+              <a href={`/posts/${props.post.number}/${props.post.slug}`} className="c-posts-container__post-link" onClick={handleClick}>
+                {props.post.title}
+              </a>
+            </h3>
             {isPending && (
               <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded flex-shrink-0">
                 <Trans id="post.pending">pending</Trans>
@@ -57,7 +61,7 @@ const ListPostItem = (props: {
             </HStack>
           )}
         </HStack>
-        <Markdown className="c-posts-container__postdescription" maxLength={300} text={props.post.description} style="plainText" />
+        <IdeaDescription className="c-posts-container__postdescription" maxLength={300} description={props.post.description} />
         {props.tags.length >= 1 && (
           <HStack spacing={0} className="gap-x-4 flex-wrap">
             {props.tags.map((tag) => (
@@ -85,7 +89,7 @@ const ListPostItem = (props: {
           )}
         </HStack>
       </VStack>
-    </a>
+    </article>
   )
 }
 
