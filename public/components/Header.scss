@@ -71,17 +71,42 @@
   .c-header__nav-link {
     font-size: 0.875rem;
     font-weight: 500;
-    color: var(--colors-gray-500);
+    color: var(--colors-gray-700);
     text-decoration: none;
-    transition: color 0.15s ease, box-shadow 0.15s ease;
+    transition:
+      color 0.15s ease,
+      box-shadow 0.15s ease;
 
     &:hover {
       color: var(--colors-gray-900);
     }
 
     &--active {
-      color: var(--colors-gray-900);
+      color: var(--colors-primary-base);
+      font-weight: 600;
       box-shadow: 0 2px 0 0 var(--colors-primary-base);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .c-header__brand {
+      flex: 1 1 0;
+    }
+    .c-header__nav {
+      order: 2;
+      width: 100%;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0;
+    }
+    .c-header__nav-link {
+      padding: 6px 0;
+    }
+  }
+  @media (max-width: 380px) {
+    .c-header__nav-link {
+      font-size: 0.8rem;
     }
   }
 }

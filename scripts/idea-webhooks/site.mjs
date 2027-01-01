@@ -65,6 +65,22 @@ export async function runSite(clients) {
     title: "从脚本生成短片分镜", description: "隔离样例", attachments: [], tags: [],
   })
   const path = "/api/v1/posts/" + post.number
+  const anonymousIdeas = await fetch("http://app:3000/my-ideas", { redirect: "manual" })
+  assert([302, 303, 307, 401, 403].includes(anonymousIdeas.status))
+  const mine = async (client) => (await client("/my-ideas?userId=1&myposts=false")).props.ideas
+  assert.deepEqual(await mine(admin), [])
+  const [submitted] = await mine(member)
+  assert.equal(submitted.number, post.number)
+  assert.equal(submitted.likes, 0)
+  assert.equal(submitted.votes, 1)
+  assert.equal(submitted.comments, 0)
+  await admin(path + "/votes", {})
+  await admin(path + "/comments", { content: "这个创意可以试试", attachments: [] })
+  const [popular] = await mine(member)
+  assert.deepEqual([popular.likes, popular.votes, popular.comments], [1, 2, 1])
+  await member(path + "/votes", undefined, "DELETE")
+  const [withoutSelf] = await mine(member)
+  assert.deepEqual([withoutSelf.likes, withoutSelf.votes], [1, 1])
   await admin(path + "/status", { status: "planned", text: "已征用", originalNumber: 0 }, "PUT")
   const author = await until("site award", async () => (await board(member)).members.find((m) => m.total === 60))
   assert.equal(author.name, "Author")
@@ -72,7 +88,10 @@ export async function runSite(clients) {
   const other = (await board(admin)).members[0]
   assert.equal(other.total, 60)
   assert(!("entries" in other))
+  assert.equal((await mine(member))[0].status, "planned")
   await admin(path, { text: "测试冲正" }, "DELETE")
+  assert.deepEqual(await mine(member), [])
+  console.log("PASS  My ideas: signed in author only, total votes, other votes, comments, status and deletion.")
   const zero = await until("site reversal", async () => (await board(member)).members.find((m) => m.total === 0))
   assert.equal(zero.entries.filter((e) => e.reason === "deleted").length, 2)
   console.log("PASS  Fork site: private navigation, empty, unavailable, real +60 and reversal, own entries only.")

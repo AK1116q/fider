@@ -19,7 +19,8 @@ export const Header = (props: HeaderProps) => {
   const pathname = typeof window !== "undefined" ? window.location.pathname : "/"
   const isRoadmapActive = pathname === "/roadmap"
   const isLeaderboardActive = pathname === "/leaderboard"
-  const isFeedbackActive = !isRoadmapActive && !isLeaderboardActive
+  const isMyIdeasActive = pathname === "/my-ideas"
+  const isFeedbackActive = !isRoadmapActive && !isLeaderboardActive && !isMyIdeasActive
 
   const handleSignInClick = () => {
     setIsSignInModalOpen(true)
@@ -49,6 +50,11 @@ export const Header = (props: HeaderProps) => {
               <a href="/" className={`c-header__nav-link ${isFeedbackActive ? "c-header__nav-link--active" : ""}`}>
                 <Trans id="header.nav.feedback">All Feedback</Trans>
               </a>
+              {fider.session.isAuthenticated && (
+                <a href="/my-ideas" className={`c-header__nav-link ${isMyIdeasActive ? "c-header__nav-link--active" : ""}`}>
+                  我的点子
+                </a>
+              )}
               <a href="/roadmap" className={`c-header__nav-link ${isRoadmapActive ? "c-header__nav-link--active" : ""}`}>
                 <Trans id="header.nav.roadmap">Roadmap</Trans>
               </a>
