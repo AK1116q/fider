@@ -1,0 +1,92 @@
+name: Idea Hub CI
+
+on:
+  push:
+    branches:
+      - idea-hub
+      - "feat/idea-hub-*"
+      - "fix/idea-hub-*"
+  pull_request:
+    branches: [idea-hub]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: idea-hub-ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  website:
+    name: Website · UI tests and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Run website tests
+        run: npx --no-install jest ./public --runInBand
+        env:
+          TZ: GMT
+      - name: Build server-rendered pages and browser assets
+        run: make build-ssr build-ui
+
+  points:
+    name: Points · scoring, rankings and reconciliation
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: points-service
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: points-service/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+
+  demo:
+    name: Demo · offline Chromium walkthrough
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Check demo types and rules
+        run: |
+          npx --no-install tsc --noEmit --skipLibCheck --esModuleInterop --module esnext --moduleResolution node --target es2020 --strict --jsx react --noUnusedLocals scripts/idea-demo/App.tsx
+          node --experimental-strip-types --test scripts/idea-demo/model.test.mjs
+      - run: node scripts/idea-demo/build.mjs
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Test the standalone demo without a network connection
+        run: node scripts/idea-demo/smoke.mjs
+        env:
+          DEMO_BROWSER: chromium
+      - name: Keep the tested demo for review
+        uses: actions/upload-artifact@v7
+        with:
+          name: Idea-Hub-Demo
+          path: output/Idea-Hub-Demo/Idea-Hub.html
+          if-no-files-found: error
+          retention-days: 7
