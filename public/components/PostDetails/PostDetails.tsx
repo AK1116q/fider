@@ -443,7 +443,7 @@ export const PostDetails: React.FC<PostDetailsProps> = (props) => {
                   maxImageSizeKB={5 * 1024}
                   placeholder={i18n._({
                     id: "newpost.modal.description.placeholder",
-                    message: "Tell us about it. Explain it fully, don't hold back, the more information the better.",
+                    message: "Paste a video link and explain why you recommend it, or describe your idea.",
                   })}
                   onImageUploaded={handleImageUploaded}
                   onGetImageSrc={getImageSrc}
